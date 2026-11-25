@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Запись на маникюр</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #FAF8F5;
+      color: #1C1917;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .font-serif-title {
+      font-family: 'Playfair Display', Georgia, serif;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-10">
+
+  <!-- Экран загрузки -->
+  <div id="loadingScreen" class="min-h-screen flex flex-col items-center justify-center p-6 text-center">
+    <div class="w-10 h-10 border-4 border-rose-200 border-t-rose-500 rounded-full animate-spin mb-3"></div>
+    <p class="text-sm text-stone-500 font-medium">Загружаем расписание...</p>
+  </div>
+
+  <!-- Экран ошибки / открытия вне Telegram -->
+  <div id="outsideTgScreen" class="hidden min-h-screen flex flex-col items-center justify-center p-6 text-center max-w-sm mx-auto">
+    <div class="w-14 h-14 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-2xl mb-4">💅</div>
+    <h1 id="outsideTitle" class="font-serif-title text-xl font-bold text-stone-900 mb-2">Приложение работает в Telegram</h1>
+    <p id="outsideText" class="text-sm text-stone-500 leading-relaxed">
+      Откройте эту страницу через кнопку в Telegram-боте, чтобы посмотреть свободные окошки и записаться на маникюр.
+    </p>
+  </div>
+
+  <!-- Основной интерфейс приложения -->
+  <div id="appContainer" class="hidden max-w-md mx-auto">
+
+    <!-- Переключатель режимов (виден ТОЛЬКО владельцу) -->
+    <div id="ownerSwitcherBar" class="hidden sticky top-0 z-30 bg-stone-900/95 backdrop-blur px-4 py-2.5 flex items-center justify-between text-xs text-white shadow-sm">
+      <span class="font-medium text-stone-300">Режим просмотра</span>
+      <div class="flex bg-stone-800 p-0.5 rounded-lg gap-1">
+        <button id="roleOwnerBtn" type="button" class="px-3 py-1 rounded-md font-medium transition-all bg-amber-500 text-stone-950 shadow-sm">
+          👑 Мастер <span id="ownerBadgeCount" class="ml-1 px-1.5 py-0.2 rounded-full bg-stone-900/20 text-[10px]">0</span>
+        </button>
+        <button id="roleClientBtn" type="button" class="px-3 py-1 rounded-md font-medium transition-all text-stone-300 hover:text-white">
+          👀 Как клиент
+        </button>
+      </div>
+    </div>
+
+    <!-- Шапка -->
+    <header class="px-4 pt-5 pb-4 bg-gradient-to-b from-rose-50/90 to-[#FAF8F5]">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <span class="inline-block text-[11px] font-semibold uppercase tracking-wider text-rose-500 mb-0.5">Студия маникюра</span>
+          <h1 class="font-serif-title text-2xl font-bold text-stone-900 leading-tight">Онлайн-запись</h1>
+        </div>
+        <button id="myBookingsToggleBtn" type="button" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-stone-200/80 shadow-xs text-xs font-semibold text-stone-700 hover:border-rose-300 transition">
+          <span>Мои записи</span>
+          <span id="clientBookingsCount" class="px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-600 text-[10px] font-bold">0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- =============================================================== -->
+    <!-- ВИД КЛИЕНТА                                                     -->
+    <!-- =============================================================== -->
+    <main id="clientView" class="px-4 space-y-5">
+
+      <!-- Выпадающая панель «Мои записи» -->
+      <section id="clientMyBookingsPanel" class="hidden bg-white rounded-2xl p-4 border border-stone-200/80 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-stone-900">Ваши активные записи</h2>
+          <button id="closeMyBookingsBtn" type="button" class="text-xs text-stone-400 hover:text-stone-700">Закрыть</button>
+        </div>
+        <div id="clientMyBookingsList" class="space-y-2 text-xs"></div>
+      </section>
+
+      <!-- Шаг 1: Выбор даты -->
+      <section class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-stone-500">1. Выберите дату</h2>
+          <span id="selectedDateLabel" class="text-xs font-semibold text-stone-800"></span>
+        </div>
+        <div id="clientDateStrip" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+      </section>
+
+      <!-- Шаг 2: Выбор времени -->
+      <section class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-stone-500">2. Свободное время</h2>
+          <span id="freeSlotsCounter" class="text-xs font-medium text-stone-500"></span>
+        </div>
+        <div id="clientSlotsGrid" class="grid grid-cols-3 gap-2"></div>
+      </section>
+
+      <!-- Уведомление, если клиент уже записан (лимит записей) или заблокирован -->
+      <div id="clientLimitBanner" class="hidden rounded-2xl p-3.5 bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-relaxed"></div>
+
+      <!-- Шаг 3: Форма записи и пожелания -->
+      <section class="bg-white rounded-2xl p-4 border border-stone-200/80 shadow-xs space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-stone-500">3. Данные и пожелания</h2>
+          <span id="chosenSlotBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-600">Выберите время выше</span>
+        </div>
+
+        <form id="bookingForm" class="space-y-3.5">
+          <div>
+            <label for="clientNameInput" class="block text-xs font-medium text-stone-600 mb-1">Ваше имя *</label>
+            <input id="clientNameInput" type="text" required maxlength="60" placeholder="Например, Алина"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50/50 text-sm focus:outline-none focus:border-rose-400 focus:bg-white transition" />
+          </div>
+
+          <div>
+            <label for="clientPhoneInput" class="block text-xs font-medium text-stone-600 mb-1">Телефон или @username *</label>
+            <input id="clientPhoneInput" type="text" required maxlength="40" placeholder="+380... или @username"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50/50 text-sm focus:outline-none focus:border-rose-400 focus:bg-white transition" />
+          </div>
+
+          <div>
+            <label for="clientWishesInput" class="block text-xs font-medium text-stone-600 mb-1">Пожелания к записи</label>
+            <textarea id="clientWishesInput" rows="3" maxlength="400"
+              placeholder="Напишите, нужно ли снятие, ремонт ногтя, желаемую форму или дизайн..."
+              class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50/50 text-sm focus:outline-none focus:border-rose-400 focus:bg-white transition resize-none"></textarea>
+
+            <!-- Быстрые теги пожеланий -->
+            <div class="flex flex-wrap gap-1.5 mt-2">
+              <button type="button" data-wish="Снятие старого покрытия" class="wish-chip text-[11px] px-2.5 py-1 rounded-full bg-stone-100 hover:bg-rose-50 hover:text-rose-600 text-stone-600 transition">+ Снятие</button>
+              <button type="button" data-wish="Однотонное покрытие" class="wish-chip text-[11px] px-2.5 py-1 rounded-full bg-stone-100 hover:bg-rose-50 hover:text-rose-600 text-stone-600 transition">+ Однотон</button>
+              <button type="button" data-wish="Френч" class="wish-chip text-[11px] px-2.5 py-1 rounded-full bg-stone-100 hover:bg-rose-50 hover:text-rose-600 text-stone-600 transition">+ Френч</button>
+              <button type="button" data-wish="Укрепление / ремонт" class="wish-chip text-[11px] px-2.5 py-1 rounded-full bg-stone-100 hover:bg-rose-50 hover:text-rose-600 text-stone-600 transition">+ Укрепление</button>
+              <button type="button" data-wish="Дизайн" class="wish-chip text-[11px] px-2.5 py-1 rounded-full bg-stone-100 hover:bg-rose-50 hover:text-rose-600 text-stone-600 transition">+ Дизайн</button>
+            </div>
+          </div>
+
+          <button id="submitBookingBtn" type="submit"
+            class="w-full py-3.5 rounded-xl bg-stone-900 hover:bg-stone-800 active:scale-[0.99] text-white text-sm font-semibold shadow-md transition disabled:opacity-50">
+            Записаться на маникюр
+          </button>
+        </form>
+      </section>
+    </main>
+
+    <!-- =============================================================== -->
+    <!-- ПАНЕЛЬ ВЛАДЕЛЬЦА (МАСТЕРА)                                      -->
+    <!-- =============================================================== -->
+    <main id="ownerView" class="hidden px-4 space-y-5">
+
+      <!-- Выбор даты для редактирования слотов -->
+      <section class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-stone-500">Выберите день</h2>
+          <span id="ownerSelectedDateTitle" class="text-xs font-semibold text-stone-800"></span>
+        </div>
+        <div id="ownerDateStrip" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+      </section>
+
+      <!-- Управление окошками -->
+      <section class="bg-white rounded-2xl p-4 border border-stone-200/80 shadow-xs space-y-3.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-stone-900">Свободные окошки</h2>
+          <span class="text-[11px] text-stone-400">Нажмите, чтобы открыть / закрыть</span>
+        </div>
+
+        <div id="ownerPresetSlotsGrid" class="grid grid-cols-4 gap-2"></div>
+
+        <!-- Своё время -->
+        <div class="pt-2 border-t border-stone-100 flex items-center gap-2">
+          <input id="customTimeInput" type="time" value="11:30"
+            class="flex-1 px-3 py-2 rounded-xl border border-stone-200 bg-stone-50 text-sm font-medium focus:outline-none focus:border-rose-400" />
+          <button id="addCustomTimeBtn" type="button"
+            class="px-4 py-2 rounded-xl bg-stone-900 text-white text-xs font-semibold hover:bg-stone-800 transition">
+            + Добавить время
+          </button>
+        </div>
+
+        <!-- Быстрые действия на день -->
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button id="fillStandardDayBtn" type="button"
+            class="py-2 px-3 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-xs font-semibold hover:bg-emerald-100 transition">
+            ⚡ Стандартный день
+          </button>
+          <button id="clearFreeSlotsBtn" type="button"
+            class="py-2 px-3 rounded-xl bg-stone-100 text-stone-600 text-xs font-semibold hover:bg-red-50 hover:text-red-600 transition">
+            🗑 Убрать свободные
+          </button>
+        </div>
+      </section>
+
+      <!-- Список всех записей клиентов -->
+      <section class="bg-white rounded-2xl p-4 border border-stone-200/80 shadow-xs space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-stone-900">Предстоящие записи</h2>
+          <span id="totalBookingsBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">0 зап.</span>
+        </div>
+        <div id="ownerBookingsList" class="space-y-2.5"></div>
+      </section>
+
+      <!-- Чёрный список клиентов (только для владельца) -->
+      <section id="ownerBannedSection" class="hidden bg-white rounded-2xl p-4 border border-stone-200/80 shadow-xs space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-stone-900">Чёрный список</h2>
+          <span id="bannedCountBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-700">0</span>
+        </div>
+        <div id="ownerBannedList" class="space-y-2 text-xs"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Модальное окно успешной записи -->
+  <div id="successModal" class="hidden fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center space-y-4 shadow-xl">
+      <div class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 mx-auto flex items-center justify-center text-2xl">✓</div>
+      <div>
+        <h3 class="font-serif-title text-xl font-bold text-stone-900">Вы записаны!</h3>
+        <p id="modalSummaryText" class="text-xs text-stone-500 mt-1.5 leading-relaxed"></p>
+      </div>
+      <div id="modalWishesBox" class="text-left text-xs bg-stone-50 border border-stone-200/70 rounded-2xl p-3.5 space-y-1 text-stone-700"></div>
+      <button id="closeModalBtn" type="button"
+        class="w-full py-3 rounded-xl bg-stone-900 text-white text-sm font-semibold hover:bg-stone-800 transition">
+        Отлично
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast уведомление -->
+  <div id="toastBox" class="hidden fixed bottom-5 left-4 right-4 max-w-md mx-auto z-50 bg-stone-900 text-white px-4 py-3 rounded-2xl shadow-lg flex items-center justify-between gap-3 text-xs">
+    <span id="toastText"></span>
+    <button id="closeToastBtn" type="button" class="text-stone-400 hover:text-white font-bold">✕</button>
+  </div>
+
+  <script>
+    (function () {
+      const urlParams = new URLSearchParams(window.location.search);
+      const API_BASE = (urlParams.get('api') || '').trim().replace(/\/+$/, '');
+      const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+      const initData = tg ? tg.initData : '';
+      const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
+
+      if (tg) {
+        try {
+          tg.ready();
+          tg.expand();
+        } catch (e) {}
+      }
+
+      const PRESET_TIMES = [
+        '09:00', '10:00', '10:30', '11:00',
+        '12:00', '13:00', '13:30', '14:00',
+        '15:00', '16:00', '16:30', '17:00',
+        '18:00', '19:00', '20:00'
+      ];
+
+      const MONTHS_GEN = [
+        'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
+        'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'
+      ];
+      const WEEKDAYS_SHORT = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+      const WEEKDAYS_FULL = ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
+
+      // Генерируем 14 дней начиная с сегодня
+      const DAYS = [];
+      const today = new Date();
+      for (let i = 0; i < 14; i++) {
+        const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        const iso = `${y}-${m}-${day}`;
+        DAYS.push({
+          iso,
+          dayNum: d.getDate(),
+          dayShort: i === 0 ? 'Сегодня' : (i === 1 ? 'Завтра' : WEEKDAYS_SHORT[d.getDay()]),
+          weekday: WEEKDAYS_FULL[d.getDay()],
+          humanDate: `${d.getDate()} ${MONTHS_GEN[d.getMonth()]}`
+        });
+      }
+
+      const state = {
+        isOwner: false,
+        isBanned: false,
+        maxBookings: 1,
+        role: 'client',
+        selectedDate: DAYS[0].iso,
+        selectedTime: null,
+        schedule: {},
+        allBookings: [],
+        myBookings: [],
+        bannedUsers: []
+      };
+
+      // DOM элементы
+      const loadingScreen = document.getElementById('loadingScreen');
+      const outsideTgScreen = document.getElementById('outsideTgScreen');
+      const appContainer = document.getElementById('appContainer');
+      const ownerSwitcherBar = document.getElementById('ownerSwitcherBar');
+
+      const roleClientBtn = document.getElementById('roleClientBtn');
+      const roleOwnerBtn = document.getElementById('roleOwnerBtn');
+      const ownerBadgeCount = document.getElementById('ownerBadgeCount');
+      const clientView = document.getElementById('clientView');
+      const ownerView = document.getElementById('ownerView');
+
+      const clientDateStrip = document.getElementById('clientDateStrip');
+      const selectedDateLabel = document.getElementById('selectedDateLabel');
+      const freeSlotsCounter = document.getElementById('freeSlotsCounter');
+      const clientSlotsGrid = document.getElementById('clientSlotsGrid');
+      const chosenSlotBadge = document.getElementById('chosenSlotBadge');
+
+      const bookingForm = document.getElementById('bookingForm');
+      const submitBookingBtn = document.getElementById('submitBookingBtn');
+      const clientNameInput = document.getElementById('clientNameInput');
+      const clientPhoneInput = document.getElementById('clientPhoneInput');
+      const clientWishesInput = document.getElementById('clientWishesInput');
+
+      const myBookingsToggleBtn = document.getElementById('myBookingsToggleBtn');
+      const clientBookingsCount = document.getElementById('clientBookingsCount');
+      const clientMyBookingsPanel = document.getElementById('clientMyBookingsPanel');
+      const closeMyBookingsBtn = document.getElementById('closeMyBookingsBtn');
+      const clientMyBookingsList = document.getElementById('clientMyBookingsList');
+
+      const ownerDateStrip = document.getElementById('ownerDateStrip');
+      const ownerSelectedDateTitle = document.getElementById('ownerSelectedDateTitle');
+      const ownerPresetSlotsGrid = document.getElementById('ownerPresetSlotsGrid');
+      const customTimeInput = document.getElementById('customTimeInput');
+      const addCustomTimeBtn = document.getElementById('addCustomTimeBtn');
+      const fillStandardDayBtn = document.getElementById('fillStandardDayBtn');
+      const clearFreeSlotsBtn = document.getElementById('clearFreeSlotsBtn');
+      const ownerBookingsList = document.getElementById('ownerBookingsList');
+      const totalBookingsBadge = document.getElementById('totalBookingsBadge');
+      const clientLimitBanner = document.getElementById('clientLimitBanner');
+      const ownerBannedSection = document.getElementById('ownerBannedSection');
+      const bannedCountBadge = document.getElementById('bannedCountBadge');
+      const ownerBannedList = document.getElementById('ownerBannedList');
+
+      const toastBox = document.getElementById('toastBox');
+      const toastText = document.getElementById('toastText');
+      const closeToastBtn = document.getElementById('closeToastBtn');
+
+      const successModal = document.getElementById('successModal');
+      const modalSummaryText = document.getElementById('modalSummaryText');
+      const modalWishesBox = document.getElementById('modalWishesBox');
+      const closeModalBtn = document.getElementById('closeModalBtn');
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastText.textContent = msg;
+        toastBox.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastBox.classList.add('hidden'), 3500);
+      }
+      closeToastBtn.addEventListener('click', () => toastBox.classList.add('hidden'));
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function getDayObj(iso) {
+        const found = DAYS.find(d => d.iso === iso);
+        if (found) return found;
+        return { iso, humanDate: iso, weekday: '', dayShort: '' };
+      }
+
+      function getSlotsForDate(iso) {
+        return (state.schedule[iso] || []).slice().sort((a, b) => a.time.localeCompare(b.time));
+      }
+
+      function applyServerSlots(slotsArray) {
+        const newSchedule = {};
+        const allBookings = [];
+        const myBookings = [];
+
+        DAYS.forEach(d => { newSchedule[d.iso] = []; });
+
+        (slotsArray || []).forEach(row => {
+          const dIso = row.date_iso;
+          if (!newSchedule[dIso]) newSchedule[dIso] = [];
+          const isBooked = Boolean(row.is_booked);
+          newSchedule[dIso].push({
+            id: row.id,
+            time: row.time_str,
+            booked: isBooked,
+            isMine: Boolean(row.is_mine)
+          });
+
+          if (isBooked) {
+            const dObj = getDayObj(dIso);
+            const record = {
+              id: row.id,
+              dateIso: dIso,
+              humanDate: dObj.humanDate,
+              time: row.time_str,
+              clientName: row.client_name || '',
+              clientPhone: row.client_phone || '',
+              clientTgId: row.client_tg_id || null,
+              wishes: row.client_wishes || '',
+              createdAt: row.created_at || ''
+            };
+            if (state.isOwner) allBookings.push(record);
+            if (row.is_mine) myBookings.push(record);
+          }
+        });
+
+        state.schedule = newSchedule;
+        state.allBookings = allBookings;
+        state.myBookings = myBookings;
+
+        // Если выбранное время пропало или заняли — сбрасываем
+        if (state.selectedTime) {
+          const stillFree = getSlotsForDate(state.selectedDate).some(
+            s => s.time === state.selectedTime && !s.booked
+          );
+          if (!stillFree) state.selectedTime = null;
+        }
+        renderAll();
+      }
+
+      async function apiRequest(url, method = 'GET', payload = null) {
+        const headers = {
+          'X-Telegram-Init-Data': initData,
+          'ngrok-skip-browser-warning': '1',
+          'X-Pinggy-No-Screen': '1'
+        };
+        const opts = { method, headers };
+        if (payload !== null) {
+          headers['Content-Type'] = 'application/json';
+          opts.body = JSON.stringify(payload);
+        }
+        const res = await fetch(API_BASE + url, opts);
+        const data = await res.json();
+        if (data && Array.isArray(data.banned_users)) {
+          state.bannedUsers = data.banned_users;
+        }
+        if (data && data.slots) {
+          applyServerSlots(data.slots);
+        }
+        return { status: res.status, data };
+      }
+
+      function setRole(newRole) {
+        if (newRole === 'owner' && !state.isOwner) return;
+        state.role = newRole;
+        if (newRole === 'client') {
+          roleClientBtn.className = 'px-3 py-1 rounded-md font-medium transition-all bg-rose-500 text-white shadow-sm';
+          roleOwnerBtn.className = 'px-3 py-1 rounded-md font-medium transition-all text-stone-300 hover:text-white';
+          clientView.classList.remove('hidden');
+          ownerView.classList.add('hidden');
+          myBookingsToggleBtn.classList.remove('hidden');
+        } else {
+          roleOwnerBtn.className = 'px-3 py-1 rounded-md font-medium transition-all bg-amber-500 text-stone-950 shadow-sm';
+          roleClientBtn.className = 'px-3 py-1 rounded-md font-medium transition-all text-stone-300 hover:text-white';
+          ownerView.classList.remove('hidden');
+          clientView.classList.add('hidden');
+          myBookingsToggleBtn.classList.add('hidden');
+        }
+        renderAll();
+      }
+
+      roleClientBtn.addEventListener('click', () => setRole('client'));
+      roleOwnerBtn.addEventListener('click', () => setRole('owner'));
+
+      document.querySelectorAll('.wish-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const text = btn.getAttribute('data-wish');
+          const cur = clientWishesInput.value.trim();
+          clientWishesInput.value = cur ? `${cur}, ${text.toLowerCase()}` : text;
+          clientWishesInput.focus();
+        });
+      });
+
+      myBookingsToggleBtn.addEventListener('click', () => {
+        clientMyBookingsPanel.classList.toggle('hidden');
+      });
+      closeMyBookingsBtn.addEventListener('click', () => {
+        clientMyBookingsPanel.classList.add('hidden');
+      });
+
+      function renderDateStrips() {
+        clientDateStrip.innerHTML = '';
+        ownerDateStrip.innerHTML = '';
+
+        DAYS.forEach(d => {
+          const slots = getSlotsForDate(d.iso);
+          const freeCount = slots.filter(s => !s.booked).length;
+          const bookedCount = slots.filter(s => s.booked).length;
+          const isSelected = state.selectedDate === d.iso;
+
+          // Кнопка даты для клиента
+          const cBtn = document.createElement('button');
+          cBtn.type = 'button';
+          cBtn.className = `flex-shrink-0 w-20 py-2.5 px-2 rounded-2xl border text-center transition-all ${
+            isSelected
+              ? 'bg-stone-900 text-white border-stone-900 shadow-md'
+              : 'bg-white text-stone-700 border-stone-200/80 hover:border-rose-300'
+          }`;
+          cBtn.innerHTML = `
+            <div class="text-[10px] font-medium ${isSelected ? 'text-stone-300' : 'text-stone-400'}">${d.dayShort}</div>
+            <div class="text-base font-bold leading-tight my-0.5">${d.dayNum}</div>
+            <div class="text-[10px] ${
+              freeCount > 0
+                ? (isSelected ? 'text-rose-300 font-medium' : 'text-emerald-600 font-medium')
+                : 'text-stone-400'
+            }">${freeCount > 0 ? `${freeCount} своб.` : 'Нет мест'}</div>
+          `;
+          cBtn.addEventListener('click', () => {
+            state.selectedDate = d.iso;
+            state.selectedTime = null;
+            renderAll();
+          });
+          clientDateStrip.appendChild(cBtn);
+
+          // Кнопка даты для владельца
+          if (state.isOwner) {
+            const oBtn = document.createElement('button');
+            oBtn.type = 'button';
+            oBtn.className = `flex-shrink-0 w-20 py-2 px-2 rounded-2xl border text-center transition-all ${
+              isSelected
+                ? 'bg-rose-500 text-white border-rose-500 shadow-md'
+                : 'bg-white text-stone-700 border-stone-200/80 hover:border-rose-300'
+            }`;
+            oBtn.innerHTML = `
+              <div class="text-[10px] font-medium ${isSelected ? 'text-rose-100' : 'text-stone-400'}">${d.dayShort}</div>
+              <div class="text-sm font-bold leading-tight my-0.5">${d.dayNum}</div>
+              <div class="text-[10px] ${isSelected ? 'text-white' : 'text-stone-500'}">${freeCount} св / ${bookedCount} зан</div>
+            `;
+            oBtn.addEventListener('click', () => {
+              state.selectedDate = d.iso;
+              renderAll();
+            });
+            ownerDateStrip.appendChild(oBtn);
+          }
+        });
+      }
+
+      function renderClientSlots() {
+        const dayObj = getDayObj(state.selectedDate);
+        selectedDateLabel.textContent = `${dayObj.humanDate} (${dayObj.weekday})`;
+
+        const slots = getSlotsForDate(state.selectedDate);
+        const freeSlots = slots.filter(s => !s.booked);
+        freeSlotsCounter.textContent = freeSlots.length > 0
+          ? `Доступно: ${freeSlots.length}`
+          : 'Нет свободных мест';
+
+        clientSlotsGrid.innerHTML = '';
+
+        if (slots.length === 0) {
+          clientSlotsGrid.innerHTML = `
+            <div class="col-span-3 bg-white rounded-2xl p-5 text-center border border-dashed border-stone-200 text-xs text-stone-500">
+              На эту дату свободных окошек пока нет. Попробуйте выбрать другой день.
+            </div>
+          `;
+        } else {
+          slots.forEach(slot => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            const isChosen = state.selectedTime === slot.time && !slot.booked;
+
+            if (slot.booked) {
+              btn.disabled = true;
+              btn.className = 'py-3 px-2 rounded-xl border border-stone-200 bg-stone-100 text-stone-400 text-xs font-medium line-through cursor-not-allowed flex items-center justify-center gap-1';
+              btn.innerHTML = `<span>${escapeHtml(slot.time)}</span> <span class="text-[10px] no-underline">(занято)</span>`;
+            } else {
+              btn.className = `py-3 px-2 rounded-xl border text-sm font-semibold transition-all flex items-center justify-center ${
+                isChosen
+                  ? 'bg-rose-500 text-white border-rose-500 shadow-md scale-[1.02]'
+                  : 'bg-white text-stone-800 border-stone-200/90 hover:border-rose-400 hover:bg-rose-50/40'
+              }`;
+              btn.textContent = `🕒 ${slot.time}`;
+              btn.addEventListener('click', () => {
+                state.selectedTime = slot.time;
+                renderClientSlots();
+              });
+            }
+            clientSlotsGrid.appendChild(btn);
+          });
+        }
+
+        if (state.selectedTime) {
+          chosenSlotBadge.textContent = `${dayObj.humanDate}, ${state.selectedTime}`;
+          chosenSlotBadge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+        } else {
+          chosenSlotBadge.textContent = 'Выберите время выше';
+          chosenSlotBadge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-600';
+        }
+      }
+
+      function renderClientMyBookings() {
+        clientBookingsCount.textContent = state.myBookings.length;
+
+        if (state.isBanned) {
+          clientLimitBanner.textContent = 'Запись для вашего аккаунта ограничена мастером.';
+          clientLimitBanner.classList.remove('hidden');
+          submitBookingBtn.disabled = true;
+        } else if (!state.isOwner && state.myBookings.length >= state.maxBookings) {
+          const b = state.myBookings[0];
+          clientLimitBanner.textContent = `У вас уже есть активная запись (${b.humanDate} в ${b.time}). Чтобы выбрать другое время, сначала отмените её в разделе «Мои записи».`;
+          clientLimitBanner.classList.remove('hidden');
+          submitBookingBtn.disabled = true;
+        } else {
+          clientLimitBanner.classList.add('hidden');
+          submitBookingBtn.disabled = false;
+        }
+        clientMyBookingsList.innerHTML = '';
+
+        if (state.myBookings.length === 0) {
+          clientMyBookingsList.innerHTML = `<p class="text-stone-400 py-1">У вас пока нет активных записей.</p>`;
+          return;
+        }
+
+        state.myBookings.forEach(b => {
+          const item = document.createElement('div');
+          item.className = 'p-3 rounded-xl bg-stone-50 border border-stone-200/70 flex items-start justify-between gap-2';
+          item.innerHTML = `
+            <div class="space-y-0.5">
+              <div class="font-semibold text-stone-800">${escapeHtml(b.humanDate)} в ${escapeHtml(b.time)}</div>
+              <div class="text-stone-500">${b.wishes ? `Пожелания: «${escapeHtml(b.wishes)}»` : 'Без дополнительных пожеланий'}</div>
+            </div>
+            <button type="button" class="text-[11px] text-red-500 hover:underline font-medium flex-shrink-0">Отменить</button>
+          `;
+          item.querySelector('button').addEventListener('click', () => handleCancelBooking(b.id));
+          clientMyBookingsList.appendChild(item);
+        });
+      }
+
+      function renderOwnerSection() {
+        if (!state.isOwner) return;
+
+        ownerBadgeCount.textContent = state.allBookings.length;
+        totalBookingsBadge.textContent = `${state.allBookings.length} зап.`;
+
+        const dayObj = getDayObj(state.selectedDate);
+        ownerSelectedDateTitle.textContent = `${dayObj.humanDate} (${dayObj.weekday})`;
+
+        const currentSlots = getSlotsForDate(state.selectedDate);
+        ownerPresetSlotsGrid.innerHTML = '';
+
+        const allTimes = Array.from(new Set([...PRESET_TIMES, ...currentSlots.map(s => s.time)]))
+          .sort((a, b) => a.localeCompare(b));
+
+        allTimes.forEach(timeStr => {
+          const existing = currentSlots.find(s => s.time === timeStr);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+
+          if (existing && existing.booked) {
+            btn.className = 'py-2.5 px-2 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs font-semibold flex flex-col items-center justify-center';
+            btn.innerHTML = `<span>${escapeHtml(timeStr)}</span><span class="text-[10px] text-amber-700">Занято</span>`;
+            btn.addEventListener('click', () => {
+              showToast('Слот занят клиентом. Отменить запись можно в списке ниже.');
+            });
+          } else if (existing && !existing.booked) {
+            btn.className = 'py-2.5 px-2 rounded-xl border border-emerald-500 bg-emerald-500 text-white text-xs font-semibold flex flex-col items-center justify-center transition';
+            btn.innerHTML = `<span>${escapeHtml(timeStr)}</span><span class="text-[10px] text-emerald-100">Открыто ✓</span>`;
+            btn.addEventListener('click', () => handleToggleSlot(timeStr));
+          } else {
+            btn.className = 'py-2.5 px-2 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-500 text-xs font-medium flex flex-col items-center justify-center transition';
+            btn.innerHTML = `<span>${escapeHtml(timeStr)}</span><span class="text-[10px] text-stone-400">Выкл</span>`;
+            btn.addEventListener('click', () => handleToggleSlot(timeStr));
+          }
+          ownerPresetSlotsGrid.appendChild(btn);
+        });
+
+        ownerBookingsList.innerHTML = '';
+        if (state.allBookings.length === 0) {
+          ownerBookingsList.innerHTML = `
+            <div class="text-center py-6 text-xs text-stone-400">
+              Предстоящих записей пока нет.
+            </div>
+          `;
+        } else {
+          state.allBookings.forEach(b => {
+            const card = document.createElement('div');
+            card.className = 'p-3.5 rounded-2xl bg-stone-50 border border-stone-200/80 space-y-2 text-xs';
+            card.innerHTML = `
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold text-stone-900 text-sm">🗓 ${escapeHtml(b.humanDate)} в ${escapeHtml(b.time)}</span>
+                <div class="flex items-center gap-3">
+                  ${b.clientTgId ? `<button type="button" data-action="ban" class="text-stone-400 hover:text-red-600 font-medium text-[11px]">🚫 В ЧС</button>` : ''}
+                  <button type="button" data-action="cancel" class="text-red-500 hover:text-red-700 font-medium text-[11px]">Отменить</button>
+                </div>
+              </div>
+              <div class="text-stone-700">
+                <span class="font-medium">Клиент:</span> ${escapeHtml(b.clientName)} <span class="text-stone-500">(${escapeHtml(b.clientPhone)})</span>
+              </div>
+              <div class="p-2.5 rounded-xl bg-white border border-stone-200/60 text-stone-600">
+                <span class="font-semibold text-stone-800">💬 Пожелания:</span> ${b.wishes ? escapeHtml(b.wishes) : 'Не указаны'}
+              </div>
+            `;
+            card.querySelector('[data-action="cancel"]').addEventListener('click', () => handleCancelBooking(b.id));
+            const banBtn = card.querySelector('[data-action="ban"]');
+            if (banBtn) {
+              banBtn.addEventListener('click', () => handleBanUser(b.clientTgId, b.clientName, b.id));
+            }
+            ownerBookingsList.appendChild(card);
+          });
+        }
+
+        // Рендер чёрного списка
+        if (state.bannedUsers.length === 0) {
+          ownerBannedSection.classList.add('hidden');
+        } else {
+          ownerBannedSection.classList.remove('hidden');
+          bannedCountBadge.textContent = state.bannedUsers.length;
+          ownerBannedList.innerHTML = '';
+          state.bannedUsers.forEach(u => {
+            const row = document.createElement('div');
+            row.className = 'p-2.5 rounded-xl bg-stone-50 border border-stone-200/70 flex items-center justify-between gap-2';
+            row.innerHTML = `
+              <div>
+                <div class="font-semibold text-stone-800">${escapeHtml(u.name || 'Пользователь')}</div>
+                <div class="text-[10px] text-stone-400">ID: ${escapeHtml(u.tg_id)} · ${escapeHtml(u.banned_at)}</div>
+              </div>
+              <button type="button" class="text-[11px] text-emerald-600 hover:underline font-medium">Разблокировать</button>
+            `;
+            row.querySelector('button').addEventListener('click', () => handleUnbanUser(u.tg_id));
+            ownerBannedList.appendChild(row);
+          });
+        }
+      }
+
+      async function handleBanUser(tgId, name, slotId) {
+        try {
+          const { data } = await apiRequest('/api/owner/ban', 'POST', { tg_id: tgId, name });
+          if (!data.ok) {
+            showToast(data.error || 'Не удалось заблокировать');
+            return;
+          }
+          await handleCancelBooking(slotId);
+          renderAll();
+          showToast('Клиент добавлен в чёрный список, запись отменена');
+        } catch (e) {
+          showToast('Ошибка соединения с сервером');
+        }
+      }
+
+      async function handleUnbanUser(tgId) {
+        try {
+          const { data } = await apiRequest('/api/owner/unban', 'POST', { tg_id: tgId });
+          if (data.ok) {
+            renderAll();
+            showToast('Пользователь разблокирован');
+          }
+        } catch (e) {
+          showToast('Ошибка соединения с сервером');
+        }
+      }
+
+      async function handleToggleSlot(timeStr) {
+        try {
+          const { data } = await apiRequest('/api/owner/toggle', 'POST', {
+            date_iso: state.selectedDate,
+            time_str: timeStr
+          });
+          if (!data.ok) {
+            showToast(data.error || 'Не удалось обновить слот');
+            return;
+          }
+          showToast(data.action === 'added' ? `Открыто окошко на ${timeStr}` : `Окошко ${timeStr} закрыто`);
+        } catch (e) {
+          showToast('Ошибка соединения с сервером');
+        }
+      }
+
+      async function handleCancelBooking(slotId) {
+        try {
+          const { data } = await apiRequest('/api/cancel', 'POST', { slot_id: slotId });
+          if (!data.ok) {
+            showToast(data.error || 'Не удалось отменить запись');
+            return;
+          }
+          showToast('Запись отменена, окошко снова свободно');
+        } catch (e) {
+          showToast('Ошибка соединения с сервером');
+        }
+      }
+
+      addCustomTimeBtn.addEventListener('click', async () => {
+        const val = customTimeInput.value;
+        if (!val) return;
+        const slots = getSlotsForDate(state.selectedDate);
+        if (slots.some(s => s.time === val)) {
+          showToast(`Время ${val} уже есть на этот день`);
+          return;
+        }
+        await handleToggleSlot(val);
+      });
+
+      fillStandardDayBtn.addEventListener('click', async () => {
+        try {
+          const { data } = await apiRequest('/api/owner/bulk', 'POST', {
+            date_iso: state.selectedDate,
+            times: ['10:30', '12:00', '13:30', '15:00', '16:30', '18:00']
+          });
+          if (data.ok) showToast('Открыты стандартные часы с 10:30 до 18:00');
+        } catch (e) {
+          showToast('Ошибка соединения с сервером');
+        }
+      });
+
+      clearFreeSlotsBtn.addEventListener('click', async () => {
+        try {
+          const { data } = await apiRequest('/api/owner/clear', 'POST', {
+            date_iso: state.selectedDate
+          });
+          if (data.ok) showToast('Все свободные окошки на этот день удалены');
+        } catch (e) {
+          showToast('Ошибка соединения с сервером');
+        }
+      });
+
+      bookingForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!state.selectedTime) {
+          showToast('Сначала выберите свободное время выше');
+          return;
+        }
+        const name = clientNameInput.value.trim();
+        const phone = clientPhoneInput.value.trim();
+        const wishes = clientWishesInput.value.trim();
+        if (!name || !phone) {
+          showToast('Укажите имя и контакт для связи');
+          return;
+        }
+
+        const dayObj = getDayObj(state.selectedDate);
+        const bookedTime = state.selectedTime;
+        submitBookingBtn.disabled = true;
+        submitBookingBtn.textContent = 'Отправляем запись...';
+
+        try {
+          const { data } = await apiRequest('/api/book', 'POST', {
+            date_iso: state.selectedDate,
+            human_date: dayObj.humanDate,
+            time_str: bookedTime,
+            name,
+            phone,
+            wishes
+          });
+
+          if (!data.ok) {
+            showToast(data.error || 'Не удалось записаться');
+            return;
+          }
+
+          modalSummaryText.textContent = `Ждём вас ${dayObj.humanDate} в ${bookedTime}. Мастер уже получил уведомление в Telegram.`;
+          modalWishesBox.innerHTML = `
+            <div><strong>Контакт:</strong> ${escapeHtml(name)} (${escapeHtml(phone)})</div>
+            <div class="mt-1"><strong>Пожелания:</strong> ${wishes ? escapeHtml(wishes) : 'Не указаны'}</div>
+          `;
+          successModal.classList.remove('hidden');
+          state.selectedTime = null;
+          clientWishesInput.value = '';
+          renderAll();
+        } catch (err) {
+          showToast('Ошибка сети. Попробуйте ещё раз.');
+        } finally {
+          submitBookingBtn.textContent = 'Записаться на маникюр';
+          renderClientMyBookings();
+        }
+      });
+
+      closeModalBtn.addEventListener('click', () => {
+        successModal.classList.add('hidden');
+      });
+
+      function renderAll() {
+        renderDateStrips();
+        renderClientSlots();
+        renderClientMyBookings();
+        renderOwnerSection();
+      }
+
+      async function bootstrap() {
+        if (!initData) {
+          loadingScreen.classList.add('hidden');
+          outsideTgScreen.classList.remove('hidden');
+          return;
+        }
+
+        if (tgUser) {
+          const fullName = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ');
+          if (fullName) clientNameInput.value = fullName;
+          if (tgUser.username) clientPhoneInput.value = '@' + tgUser.username;
+        }
+
+        try {
+          const { status, data } = await apiRequest('/api/state', 'GET');
+          if (status !== 200 || !data.ok) {
+            loadingScreen.classList.add('hidden');
+            outsideTgScreen.classList.remove('hidden');
+            return;
+          }
+
+          state.isOwner = Boolean(data.is_owner);
+          state.isBanned = Boolean(data.is_banned);
+          state.maxBookings = Number(data.max_bookings || 1);
+          if (Array.isArray(data.banned_users)) state.bannedUsers = data.banned_users;
+          applyServerSlots(data.slots);
+
+          loadingScreen.classList.add('hidden');
+          appContainer.classList.remove('hidden');
+
+          if (state.isOwner) {
+            ownerSwitcherBar.classList.remove('hidden');
+            setRole('owner');
+          } else {
+            setRole('client');
+          }
+        } catch (e) {
+          loadingScreen.classList.add('hidden');
+          document.getElementById('outsideTitle').textContent = 'Нет связи с сервером бота';
+          document.getElementById('outsideText').textContent = API_BASE
+            ? 'Не удалось подключиться к API-серверу. Проверьте, что bot.py и HTTPS-туннель запущены.'
+            : 'Не указан адрес API_PUBLIC_URL в bot.py. Пропишите HTTPS-ссылку туннеля (ngrok / cloudflared) в bot.py и перезапустите /start.';
+          outsideTgScreen.classList.remove('hidden');
+        }
+      }
+
+      bootstrap();
+    })();
+  </script>
+</body>
+</html>
