@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="uk">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Запись на маникюр</title>
+  <title>Запис на манікюр</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -33,15 +33,15 @@
   <!-- Экран загрузки -->
   <div id="loadingScreen" class="min-h-screen flex flex-col items-center justify-center p-6 text-center">
     <div class="w-10 h-10 border-4 border-rose-200 border-t-rose-500 rounded-full animate-spin mb-3"></div>
-    <p class="text-sm text-stone-500 font-medium">Загружаем расписание...</p>
+    <p class="text-sm text-stone-500 font-medium">Завантажуємо розклад...</p>
   </div>
 
   <!-- Экран ошибки / открытия вне Telegram -->
   <div id="outsideTgScreen" class="hidden min-h-screen flex flex-col items-center justify-center p-6 text-center max-w-sm mx-auto">
     <div class="w-14 h-14 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-2xl mb-4">💅</div>
-    <h1 id="outsideTitle" class="font-serif-title text-xl font-bold text-stone-900 mb-2">Приложение работает в Telegram</h1>
+    <h1 id="outsideTitle" class="font-serif-title text-xl font-bold text-stone-900 mb-2">Застосунок працює в Telegram</h1>
     <p id="outsideText" class="text-sm text-stone-500 leading-relaxed">
-      Откройте эту страницу через кнопку в Telegram-боте, чтобы посмотреть свободные окошки и записаться на маникюр.
+      Відкрийте цю сторінку через кнопку в Telegram-боті, щоб переглянути вільні віконця та записатися на манікюр.
     </p>
   </div>
 
@@ -50,13 +50,13 @@
 
     <!-- Переключатель режимов (виден ТОЛЬКО владельцу) -->
     <div id="ownerSwitcherBar" class="hidden sticky top-0 z-30 bg-stone-900/95 backdrop-blur px-4 py-2.5 flex items-center justify-between text-xs text-white shadow-sm">
-      <span class="font-medium text-stone-300">Режим просмотра</span>
+      <span class="font-medium text-stone-300">Режим перегляду</span>
       <div class="flex bg-stone-800 p-0.5 rounded-lg gap-1">
         <button id="roleOwnerBtn" type="button" class="px-3 py-1 rounded-md font-medium transition-all bg-amber-500 text-stone-950 shadow-sm">
-          👑 Владелец <span id="ownerBadgeCount" class="ml-1 px-1.5 py-0.2 rounded-full bg-stone-900/20 text-[10px]">0</span>
+          👑 Власник <span id="ownerBadgeCount" class="ml-1 px-1.5 py-0.2 rounded-full bg-stone-900/20 text-[10px]">0</span>
         </button>
         <button id="roleClientBtn" type="button" class="px-3 py-1 rounded-md font-medium transition-all text-stone-300 hover:text-white">
-          👀 Как клиент
+          👀 Як клієнт
         </button>
       </div>
     </div>
@@ -65,11 +65,11 @@
     <header class="px-4 pt-5 pb-4 bg-gradient-to-b from-rose-50/90 to-[#FAF8F5]">
       <div class="flex items-center justify-between gap-3">
         <div>
-          <span class="inline-block text-[11px] font-semibold uppercase tracking-wider text-rose-500 mb-0.5">Студия маникюра</span>
-          <h1 class="font-serif-title text-2xl font-bold text-stone-900 leading-tight">Онлайн-запись</h1>
+          <span class="inline-block text-[11px] font-semibold uppercase tracking-wider text-rose-500 mb-0.5">Студія манікюру</span>
+          <h1 class="font-serif-title text-2xl font-bold text-stone-900 leading-tight">Онлайн-запис</h1>
         </div>
         <button id="myBookingsToggleBtn" type="button" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-stone-200/80 shadow-xs text-xs font-semibold text-stone-700 hover:border-rose-300 transition">
-          <span>Мои записи</span>
+          <span>Мої записи</span>
           <span id="clientBookingsCount" class="px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-600 text-[10px] font-bold">0</span>
         </button>
       </div>
@@ -80,11 +80,11 @@
     <!-- =============================================================== -->
     <main id="clientView" class="px-4 space-y-5">
 
-      <!-- Выпадающая панель «Мои записи» -->
+      <!-- Выпадающая панель «Мої записи» -->
       <section id="clientMyBookingsPanel" class="hidden bg-white rounded-2xl p-4 border border-stone-200/80 shadow-sm space-y-3">
         <div class="flex items-center justify-between">
-          <h2 class="text-sm font-bold text-stone-900">Ваши активные записи</h2>
-          <button id="closeMyBookingsBtn" type="button" class="text-xs text-stone-400 hover:text-stone-700">Закрыть</button>
+          <h2 class="text-sm font-bold text-stone-900">Ваші активні записи</h2>
+          <button id="closeMyBookingsBtn" type="button" class="text-xs text-stone-400 hover:text-stone-700">Закрити</button>
         </div>
         <div id="clientMyBookingsList" class="space-y-2 text-xs"></div>
       </section>
@@ -92,7 +92,7 @@
       <!-- Шаг 1: Выбор мастера -->
       <section class="space-y-2.5">
         <div class="flex items-center justify-between">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-stone-500">1. Выберите мастера</h2>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-stone-500">1. Оберіть майстра</h2>
         </div>
         <div id="clientMastersList" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1"></div>
       </section>
@@ -100,20 +100,20 @@
       <!-- Шаг 2: Выбор даты -->
       <section class="space-y-2.5">
         <div class="flex items-center justify-between">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-stone-500">2. Выберите дату</h2>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-stone-500">2. Оберіть дату</h2>
           <span id="selectedDateLabel" class="text-xs font-semibold text-stone-800"></span>
         </div>
         <div class="relative flex items-center gap-1">
           <button type="button" data-scroll-target="clientDateStrip" data-scroll-dir="-1" class="flex-shrink-0 w-7 h-14 rounded-xl bg-white border border-stone-200/80 hover:border-rose-300 text-stone-500 hover:text-stone-900 flex items-center justify-center text-base font-bold transition shadow-2xs" aria-label="Назад">‹</button>
           <div id="clientDateStrip" class="flex-1 flex gap-2 overflow-x-auto no-scrollbar pb-1 scroll-smooth cursor-grab active:cursor-grabbing"></div>
-          <button type="button" data-scroll-target="clientDateStrip" data-scroll-dir="1" class="flex-shrink-0 w-7 h-14 rounded-xl bg-white border border-stone-200/80 hover:border-rose-300 text-stone-500 hover:text-stone-900 flex items-center justify-center text-base font-bold transition shadow-2xs" aria-label="Вперёд">›</button>
+          <button type="button" data-scroll-target="clientDateStrip" data-scroll-dir="1" class="flex-shrink-0 w-7 h-14 rounded-xl bg-white border border-stone-200/80 hover:border-rose-300 text-stone-500 hover:text-stone-900 flex items-center justify-center text-base font-bold transition shadow-2xs" aria-label="Вперед">›</button>
         </div>
       </section>
 
       <!-- Шаг 3: Выбор времени -->
       <section class="space-y-2.5">
         <div class="flex items-center justify-between">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-stone-500">3. Свободное время</h2>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-stone-500">3. Вільний час</h2>
           <span id="freeSlotsCounter" class="text-xs font-medium text-stone-500"></span>
         </div>
         <div id="clientSlotsGrid" class="grid grid-cols-3 gap-2"></div>
@@ -125,58 +125,58 @@
       <!-- Шаг 4: Форма записи и пожелания -->
       <section class="bg-white rounded-2xl p-4 border border-stone-200/80 shadow-xs space-y-4">
         <div class="flex items-center justify-between gap-2 flex-wrap">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-stone-500">4. Данные и пожелания</h2>
-          <span id="chosenSlotBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-600">Выберите время выше</span>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-stone-500">4. Дані та побажання</h2>
+          <span id="chosenSlotBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-600">Оберіть час вище</span>
         </div>
 
         <form id="bookingForm" class="space-y-3.5">
           <div>
-            <label for="clientNameInput" class="block text-xs font-medium text-stone-600 mb-1">Ваше имя *</label>
-            <input id="clientNameInput" type="text" required maxlength="60" placeholder="Например, Алина"
+            <label for="clientNameInput" class="block text-xs font-medium text-stone-600 mb-1">Ваше ім'я *</label>
+            <input id="clientNameInput" type="text" required maxlength="60" placeholder="Наприклад, Аліна"
               class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50/50 text-sm focus:outline-none focus:border-rose-400 focus:bg-white transition" />
           </div>
 
           <div>
-            <label for="clientPhoneInput" class="block text-xs font-medium text-stone-600 mb-1">Телефон или @username *</label>
-            <input id="clientPhoneInput" type="text" required maxlength="40" placeholder="+380... или @username"
+            <label for="clientPhoneInput" class="block text-xs font-medium text-stone-600 mb-1">Телефон або @username *</label>
+            <input id="clientPhoneInput" type="text" required maxlength="40" placeholder="+380... або @username"
               class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50/50 text-sm focus:outline-none focus:border-rose-400 focus:bg-white transition" />
           </div>
 
           <div>
-            <label for="clientWishesInput" class="block text-xs font-medium text-stone-600 mb-1">Пожелания к записи</label>
+            <label for="clientWishesInput" class="block text-xs font-medium text-stone-600 mb-1">Побажання до запису</label>
             <textarea id="clientWishesInput" rows="3" maxlength="400"
-              placeholder="Напишите, нужно ли снятие, ремонт ногтя, желаемую форму или дизайн..."
+              placeholder="Напишіть, чи потрібне зняття, ремонт нігтя, бажану форму або дизайн..."
               class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50/50 text-sm focus:outline-none focus:border-rose-400 focus:bg-white transition resize-none"></textarea>
 
             <div class="flex flex-wrap gap-1.5 mt-2">
-              <button type="button" data-wish="Снятие старого покрытия" class="wish-chip text-[11px] px-2.5 py-1 rounded-full bg-stone-100 hover:bg-rose-50 hover:text-rose-600 text-stone-600 transition">+ Снятие</button>
-              <button type="button" data-wish="Однотонное покрытие" class="wish-chip text-[11px] px-2.5 py-1 rounded-full bg-stone-100 hover:bg-rose-50 hover:text-rose-600 text-stone-600 transition">+ Однотон</button>
+              <button type="button" data-wish="Зняття старого покриття" class="wish-chip text-[11px] px-2.5 py-1 rounded-full bg-stone-100 hover:bg-rose-50 hover:text-rose-600 text-stone-600 transition">+ Зняття</button>
+              <button type="button" data-wish="Однотонне покриття" class="wish-chip text-[11px] px-2.5 py-1 rounded-full bg-stone-100 hover:bg-rose-50 hover:text-rose-600 text-stone-600 transition">+ Однотон</button>
               <button type="button" data-wish="Френч" class="wish-chip text-[11px] px-2.5 py-1 rounded-full bg-stone-100 hover:bg-rose-50 hover:text-rose-600 text-stone-600 transition">+ Френч</button>
-              <button type="button" data-wish="Укрепление / ремонт" class="wish-chip text-[11px] px-2.5 py-1 rounded-full bg-stone-100 hover:bg-rose-50 hover:text-rose-600 text-stone-600 transition">+ Укрепление</button>
+              <button type="button" data-wish="Укріплення / ремонт" class="wish-chip text-[11px] px-2.5 py-1 rounded-full bg-stone-100 hover:bg-rose-50 hover:text-rose-600 text-stone-600 transition">+ Укріплення</button>
               <button type="button" data-wish="Дизайн" class="wish-chip text-[11px] px-2.5 py-1 rounded-full bg-stone-100 hover:bg-rose-50 hover:text-rose-600 text-stone-600 transition">+ Дизайн</button>
             </div>
           </div>
 
           <!-- Фото желаемого дизайна (опционально) -->
           <div>
-            <label class="block text-xs font-medium text-stone-600 mb-1.5">Фото желаемого дизайна (необязательно)</label>
+            <label class="block text-xs font-medium text-stone-600 mb-1.5">Фото бажаного дизайну (необов'язково)</label>
             <div class="flex items-center gap-2">
               <label for="designPhotoInput" class="flex-1 cursor-pointer px-3.5 py-2.5 rounded-xl border border-dashed border-stone-300 bg-stone-50/70 hover:border-rose-400 hover:bg-rose-50/30 text-xs text-stone-600 font-medium text-center transition">
-                📷 Прикрепить фото референса
+                📷 Прикріпити фото референсу
               </label>
               <input id="designPhotoInput" type="file" accept="image/*" class="hidden" />
               <button id="clearPhotoBtn" type="button" class="hidden px-3 py-2.5 rounded-xl bg-stone-100 hover:bg-red-50 hover:text-red-600 text-xs font-medium text-stone-500 transition">
-                Убрать
+                Прибрати
               </button>
             </div>
             <div id="photoPreviewWrap" class="hidden mt-2 relative">
-              <img id="photoPreviewImg" alt="Превью дизайна" class="w-full max-h-48 object-cover rounded-xl border border-stone-200" />
+              <img id="photoPreviewImg" alt="Прев'ю дизайну" class="w-full max-h-48 object-cover rounded-xl border border-stone-200" />
             </div>
           </div>
 
           <button id="submitBookingBtn" type="submit"
             class="w-full py-3.5 rounded-xl bg-stone-900 hover:bg-stone-800 active:scale-[0.99] text-white text-sm font-semibold shadow-md transition disabled:opacity-50">
-            Записаться на маникюр
+            Записатися на манікюр
           </button>
         </form>
       </section>
@@ -191,10 +191,10 @@
       <section class="bg-white rounded-2xl border border-stone-200/80 shadow-xs overflow-hidden">
         <button id="toggleMastersPanelBtn" type="button" class="w-full p-4 flex items-center justify-between text-left hover:bg-stone-50/70 transition">
           <div class="flex items-center gap-2">
-            <span class="text-sm font-bold text-stone-900">👩‍🎨 Мастера студии</span>
+            <span class="text-sm font-bold text-stone-900">👩‍🎨 Майстри студії</span>
             <span id="mastersCountBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-stone-100 text-stone-600">0</span>
           </div>
-          <span id="mastersChevron" class="text-xs font-semibold text-rose-500">Управление ▼</span>
+          <span id="mastersChevron" class="text-xs font-semibold text-rose-500">Керування ▼</span>
         </button>
 
         <div id="ownerMastersCollapsible" class="hidden px-4 pb-4 pt-1 border-t border-stone-100 space-y-3">
@@ -203,14 +203,14 @@
           <!-- Форма добавления мастера -->
           <form id="addMasterForm" class="pt-2.5 border-t border-stone-100 space-y-2">
             <div class="grid grid-cols-2 gap-2">
-              <input id="newMasterName" type="text" required maxlength="40" placeholder="Имя мастера *"
+              <input id="newMasterName" type="text" required maxlength="40" placeholder="Ім'я майстра *"
                 class="px-3 py-2 rounded-xl border border-stone-200 bg-stone-50 text-xs focus:outline-none focus:border-rose-400 focus:bg-white" />
-              <input id="newMasterBio" type="text" maxlength="100" placeholder="Специализация (опц.)"
+              <input id="newMasterBio" type="text" maxlength="100" placeholder="Спеціалізація (опц.)"
                 class="px-3 py-2 rounded-xl border border-stone-200 bg-stone-50 text-xs focus:outline-none focus:border-rose-400 focus:bg-white" />
             </div>
             <button type="submit"
               class="w-full py-2 rounded-xl bg-stone-900 text-white text-xs font-semibold hover:bg-stone-800 transition">
-              + Добавить мастера
+              + Додати майстра
             </button>
           </form>
         </div>
@@ -220,28 +220,28 @@
       <section id="ownerScheduleSection" class="space-y-4">
         <!-- Выбор мастера для расписания -->
         <div class="space-y-2">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-stone-500">Расписание мастера</h2>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-stone-500">Розклад майстра</h2>
           <div id="ownerMasterTabs" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
         </div>
 
         <!-- Выбор даты -->
         <div class="space-y-2">
           <div class="flex items-center justify-between">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-stone-500">Выберите день</h2>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-stone-500">Оберіть день</h2>
             <span id="ownerSelectedDateTitle" class="text-xs font-semibold text-stone-800"></span>
           </div>
           <div class="relative flex items-center gap-1">
             <button type="button" data-scroll-target="ownerDateStrip" data-scroll-dir="-1" class="flex-shrink-0 w-7 h-14 rounded-xl bg-white border border-stone-200/80 hover:border-rose-300 text-stone-500 hover:text-stone-900 flex items-center justify-center text-base font-bold transition shadow-2xs" aria-label="Назад">‹</button>
             <div id="ownerDateStrip" class="flex-1 flex gap-2 overflow-x-auto no-scrollbar pb-1 scroll-smooth cursor-grab active:cursor-grabbing"></div>
-            <button type="button" data-scroll-target="ownerDateStrip" data-scroll-dir="1" class="flex-shrink-0 w-7 h-14 rounded-xl bg-white border border-stone-200/80 hover:border-rose-300 text-stone-500 hover:text-stone-900 flex items-center justify-center text-base font-bold transition shadow-2xs" aria-label="Вперёд">›</button>
+            <button type="button" data-scroll-target="ownerDateStrip" data-scroll-dir="1" class="flex-shrink-0 w-7 h-14 rounded-xl bg-white border border-stone-200/80 hover:border-rose-300 text-stone-500 hover:text-stone-900 flex items-center justify-center text-base font-bold transition shadow-2xs" aria-label="Вперед">›</button>
           </div>
         </div>
 
         <!-- Управление окошками -->
         <div class="bg-white rounded-2xl p-4 border border-stone-200/80 shadow-xs space-y-3.5">
           <div class="flex items-center justify-between">
-            <h2 class="text-sm font-bold text-stone-900">Свободные окошки</h2>
-            <span class="text-[11px] text-stone-400">Нажмите: открыть / закрыть</span>
+            <h2 class="text-sm font-bold text-stone-900">Вільні віконця</h2>
+            <span class="text-[11px] text-stone-400">Натисніть: відкрити / закрити</span>
           </div>
 
           <div id="ownerPresetSlotsGrid" class="grid grid-cols-4 gap-2"></div>
@@ -251,36 +251,36 @@
               class="flex-1 px-3 py-2 rounded-xl border border-stone-200 bg-stone-50 text-sm font-medium focus:outline-none focus:border-rose-400" />
             <button id="addCustomTimeBtn" type="button"
               class="px-4 py-2 rounded-xl bg-stone-900 text-white text-xs font-semibold hover:bg-stone-800 transition">
-              + Добавить время
+              + Додати час
             </button>
           </div>
 
           <div class="grid grid-cols-2 gap-2 pt-1">
             <button id="fillStandardDayBtn" type="button"
               class="py-2 px-3 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-xs font-semibold hover:bg-emerald-100 transition">
-              ⚡ Стандартный день
+              ⚡ Стандартний день
             </button>
             <button id="clearFreeSlotsBtn" type="button"
               class="py-2 px-3 rounded-xl bg-stone-100 text-stone-600 text-xs font-semibold hover:bg-red-50 hover:text-red-600 transition">
-              🗑 Убрать свободные
+              🗑 Прибрати вільні
             </button>
           </div>
           <div class="flex items-center gap-2">
             <button id="copyWeekBtn" type="button"
               class="flex-1 py-2.5 px-3 rounded-xl bg-amber-50 text-amber-800 border border-amber-200/80 text-xs font-semibold hover:bg-amber-100 transition">
-              📅 Заполнить на 7 дней (Стандарт)
+              📅 Заповнити на 7 днів (Стандарт)
             </button>
-            <button id="toggleStdSettingsBtn" type="button" title="Настроить стандартный день"
+            <button id="toggleStdSettingsBtn" type="button" title="Налаштувати стандартний день"
               class="py-2.5 px-3 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-semibold transition">
-              ⚙️ Настроить
+              ⚙️ Налаштувати
             </button>
           </div>
 
           <!-- Панель настройки шаблона «Стандартный день» -->
           <div id="stdSettingsPanel" class="hidden mt-2 p-3.5 rounded-xl bg-stone-50 border border-stone-200 space-y-3">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-stone-800">⚙️ Часы для «Стандартного дня»</span>
-              <button id="closeStdSettingsBtn" type="button" class="text-[11px] text-stone-400 hover:text-stone-700">Закрыть</button>
+              <span class="text-xs font-bold text-stone-800">⚙️ Години для «Стандартного дня»</span>
+              <button id="closeStdSettingsBtn" type="button" class="text-[11px] text-stone-400 hover:text-stone-700">Закрити</button>
             </div>
             <div id="stdTimesGrid" class="grid grid-cols-4 gap-1.5"></div>
             <div class="flex items-center gap-2">
@@ -288,30 +288,30 @@
                 class="flex-1 px-2.5 py-1.5 rounded-lg border border-stone-200 bg-white text-xs font-medium" />
               <button id="addStdCustomTimeBtn" type="button"
                 class="px-3 py-1.5 rounded-lg bg-stone-200 hover:bg-stone-300 text-stone-800 text-xs font-semibold transition">
-                + Время
+                + Час
               </button>
             </div>
             <button id="saveStdTimesBtn" type="button"
               class="w-full py-2 rounded-xl bg-stone-900 text-white text-xs font-semibold hover:bg-stone-800 transition">
-              💾 Сохранить шаблон
+              💾 Зберегти шаблон
             </button>
           </div>
         </div>
       </section>
 
-      <!-- Блок 3: Предстоящие записи -->
+      <!-- Блок 3: Майбутні записи -->
       <section class="bg-white rounded-2xl p-4 border border-stone-200/80 shadow-xs space-y-3">
         <div class="flex items-center justify-between">
-          <h2 class="text-sm font-bold text-stone-900">Предстоящие записи</h2>
+          <h2 class="text-sm font-bold text-stone-900">Майбутні записи</h2>
           <span id="totalBookingsBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">0 зап.</span>
         </div>
         <div id="ownerBookingsList" class="space-y-2.5"></div>
       </section>
 
-      <!-- Блок 4: Чёрный список -->
+      <!-- Блок 4: Чорний список -->
       <section id="ownerBannedSection" class="hidden bg-white rounded-2xl p-4 border border-stone-200/80 shadow-xs space-y-3">
         <div class="flex items-center justify-between">
-          <h2 class="text-sm font-bold text-stone-900">Чёрный список</h2>
+          <h2 class="text-sm font-bold text-stone-900">Чорний список</h2>
           <span id="bannedCountBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-700">0</span>
         </div>
         <div id="ownerBannedList" class="space-y-2 text-xs"></div>
@@ -324,13 +324,13 @@
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center space-y-4 shadow-xl">
       <div class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 mx-auto flex items-center justify-center text-2xl">✓</div>
       <div>
-        <h3 class="font-serif-title text-xl font-bold text-stone-900">Вы записаны!</h3>
+        <h3 class="font-serif-title text-xl font-bold text-stone-900">Ви записані!</h3>
         <p id="modalSummaryText" class="text-xs text-stone-500 mt-1.5 leading-relaxed"></p>
       </div>
       <div id="modalWishesBox" class="text-left text-xs bg-stone-50 border border-stone-200/70 rounded-2xl p-3.5 space-y-1 text-stone-700"></div>
       <button id="closeModalBtn" type="button"
         class="w-full py-3 rounded-xl bg-stone-900 text-white text-sm font-semibold hover:bg-stone-800 transition">
-        Отлично
+        Чудово
       </button>
     </div>
   </div>
@@ -364,11 +364,11 @@
       ];
 
       const MONTHS_GEN = [
-        'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
-        'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'
+        'січня', 'лютого', 'березня', 'квітня', 'травня', 'червня',
+        'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'
       ];
-      const WEEKDAYS_SHORT = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
-      const WEEKDAYS_FULL = ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
+      const WEEKDAYS_SHORT = ['Нд', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+      const WEEKDAYS_FULL = ['Неділя', 'Понеділок', 'Вівторок', 'Середа', 'Четвер', 'Пʼятниця', 'Субота'];
 
       const DAYS = [];
       const today = new Date();
@@ -380,7 +380,7 @@
         DAYS.push({
           iso: `${y}-${m}-${day}`,
           dayNum: d.getDate(),
-          dayShort: i === 0 ? 'Сегодня' : (i === 1 ? 'Завтра' : WEEKDAYS_SHORT[d.getDay()]),
+          dayShort: i === 0 ? 'Сьогодні' : (i === 1 ? 'Завтра' : WEEKDAYS_SHORT[d.getDay()]),
           weekday: WEEKDAYS_FULL[d.getDay()],
           humanDate: `${d.getDate()} ${MONTHS_GEN[d.getMonth()]}`
         });
@@ -632,7 +632,7 @@
         if (state.masters.length === 0) {
           clientMastersList.innerHTML = `
             <div class="w-full bg-white rounded-2xl p-4 text-center border border-dashed border-stone-200 text-xs text-stone-500">
-              Список мастеров пока пуст. Загляните чуть позже.
+              Список майстрів поки порожній. Зазирніть трохи пізніше.
             </div>
           `;
           return;
@@ -649,9 +649,9 @@
           btn.innerHTML = `
             <div class="font-bold text-sm truncate flex items-center gap-1.5">
               <span>${escapeHtml(m.name)}</span>
-              ${m.is_self ? `<span class="text-[9px] px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">Это вы</span>` : ''}
+              ${m.is_self ? `<span class="text-[9px] px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">Це ви</span>` : ''}
             </div>
-            <div class="text-[11px] truncate mt-0.5 ${isSelected ? 'text-stone-300' : 'text-stone-400'}">${escapeHtml(m.bio || 'Мастер маникюра')}</div>
+            <div class="text-[11px] truncate mt-0.5 ${isSelected ? 'text-stone-300' : 'text-stone-400'}">${escapeHtml(m.bio || 'Майстер манікюру')}</div>
           `;
           btn.addEventListener('click', () => {
             state.selectedMasterId = m.id;
@@ -686,7 +686,7 @@
               freeCount > 0
                 ? (isSelected ? 'text-rose-300 font-medium' : 'text-emerald-600 font-medium')
                 : 'text-stone-400'
-            }">${freeCount > 0 ? `${freeCount} своб.` : 'Нет мест'}</div>
+            }">${freeCount > 0 ? `${freeCount} вільн.` : 'Немає місць'}</div>
           `;
           cBtn.addEventListener('click', () => {
             state.selectedDate = d.iso;
@@ -706,7 +706,7 @@
             oBtn.innerHTML = `
               <div class="text-[10px] font-medium ${isSelected ? 'text-rose-100' : 'text-stone-400'}">${d.dayShort}</div>
               <div class="text-sm font-bold leading-tight my-0.5">${d.dayNum}</div>
-              <div class="text-[10px] ${isSelected ? 'text-white' : 'text-stone-500'}">${freeCount} св / ${bookedCount} зан</div>
+              <div class="text-[10px] ${isSelected ? 'text-white' : 'text-stone-500'}">${freeCount} вл / ${bookedCount} зн</div>
             `;
             oBtn.addEventListener('click', () => {
               state.selectedDate = d.iso;
@@ -726,20 +726,20 @@
         const freeSlots = slots.filter(s => !s.is_booked);
         freeSlotsCounter.textContent = freeSlots.length > 0
           ? `Доступно: ${freeSlots.length}`
-          : 'Нет свободных мест';
+          : 'Немає вільних місць';
 
         clientSlotsGrid.innerHTML = '';
 
         if (!master) {
           clientSlotsGrid.innerHTML = `
             <div class="col-span-3 bg-white rounded-2xl p-5 text-center border border-dashed border-stone-200 text-xs text-stone-500">
-              Сначала выберите мастера выше.
+              Спочатку оберіть майстра вище.
             </div>
           `;
         } else if (slots.length === 0) {
           clientSlotsGrid.innerHTML = `
             <div class="col-span-3 bg-white rounded-2xl p-5 text-center border border-dashed border-stone-200 text-xs text-stone-500">
-              У мастера ${escapeHtml(master.name)} на эту дату пока нет свободных окошек. Выберите другой день или другого мастера.
+              У майстра ${escapeHtml(master.name)} на цю дату поки немає вільних віконець. Оберіть інший день або іншого майстра.
             </div>
           `;
         } else {
@@ -751,7 +751,7 @@
             if (slot.is_booked) {
               btn.disabled = true;
               btn.className = 'py-3 px-2 rounded-xl border border-stone-200 bg-stone-100 text-stone-400 text-xs font-medium line-through cursor-not-allowed flex items-center justify-center gap-1';
-              btn.innerHTML = `<span>${escapeHtml(slot.time_str)}</span> <span class="text-[10px] no-underline">(занято)</span>`;
+              btn.innerHTML = `<span>${escapeHtml(slot.time_str)}</span> <span class="text-[10px] no-underline">(зайнято)</span>`;
             } else {
               btn.className = `py-3 px-2 rounded-xl border text-sm font-semibold transition-all flex items-center justify-center ${
                 isChosen
@@ -772,7 +772,7 @@
           chosenSlotBadge.textContent = `${master.name} · ${dayObj.humanDate}, ${state.selectedTime}`;
           chosenSlotBadge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
         } else {
-          chosenSlotBadge.textContent = 'Выберите время выше';
+          chosenSlotBadge.textContent = 'Оберіть час вище';
           chosenSlotBadge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-600';
         }
       }
@@ -782,16 +782,16 @@
 
         const selectedMaster = getSelectedMaster();
         if (state.isBanned) {
-          clientLimitBanner.textContent = 'Запись для вашего аккаунта ограничена мастером.';
+          clientLimitBanner.textContent = 'Запис для вашого акаунта обмежено майстром.';
           clientLimitBanner.classList.remove('hidden');
           submitBookingBtn.disabled = true;
         } else if (selectedMaster && selectedMaster.is_self) {
-          clientLimitBanner.textContent = 'Вы не можете записаться к самому себе. Выберите другого мастера выше.';
+          clientLimitBanner.textContent = 'Ви не можете записатися до самого себе. Оберіть іншого майстра вище.';
           clientLimitBanner.classList.remove('hidden');
           submitBookingBtn.disabled = true;
         } else if (!state.isOwner && state.myBookings.length >= state.maxBookings) {
           const b = state.myBookings[0];
-          clientLimitBanner.textContent = `У вас уже есть активная запись (${b.masterName}, ${b.humanDate} в ${b.time}). Чтобы выбрать другое время, сначала отмените её в разделе «Мои записи».`;
+          clientLimitBanner.textContent = `У вас уже є активний запис (${b.masterName}, ${b.humanDate} о ${b.time}). Щоб обрати інший час, спочатку скасуйте його в розділі «Мої записи».`;
           clientLimitBanner.classList.remove('hidden');
           submitBookingBtn.disabled = true;
         } else {
@@ -801,7 +801,7 @@
 
         clientMyBookingsList.innerHTML = '';
         if (state.myBookings.length === 0) {
-          clientMyBookingsList.innerHTML = `<p class="text-stone-400 py-1">У вас пока нет активных записей.</p>`;
+          clientMyBookingsList.innerHTML = `<p class="text-stone-400 py-1">У вас поки немає активних записів.</p>`;
           return;
         }
 
@@ -810,10 +810,10 @@
           item.className = 'p-3 rounded-xl bg-stone-50 border border-stone-200/70 flex items-start justify-between gap-2';
           item.innerHTML = `
             <div class="space-y-0.5">
-              <div class="font-semibold text-stone-800">${escapeHtml(b.humanDate)} в ${escapeHtml(b.time)} · ${escapeHtml(b.masterName)}</div>
-              <div class="text-stone-500">${b.wishes ? `Пожелания: «${escapeHtml(b.wishes)}»` : 'Без дополнительных пожеланий'}</div>
+              <div class="font-semibold text-stone-800">${escapeHtml(b.humanDate)} о ${escapeHtml(b.time)} · ${escapeHtml(b.masterName)}</div>
+              <div class="text-stone-500">${b.wishes ? `Побажання: «${escapeHtml(b.wishes)}»` : 'Без додаткових побажань'}</div>
             </div>
-            <button type="button" class="text-[11px] text-red-500 hover:underline font-medium flex-shrink-0">Отменить</button>
+            <button type="button" class="text-[11px] text-red-500 hover:underline font-medium flex-shrink-0">Скасувати</button>
           `;
           item.querySelector('button').addEventListener('click', () => handleCancelBooking(b.id));
           clientMyBookingsList.appendChild(item);
@@ -823,10 +823,10 @@
       function copyToClipboard(text, okMsg) {
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(text).then(() => showToast(okMsg)).catch(() => {
-            window.prompt('Скопируйте ссылку для мастера:', text);
+            window.prompt('Скопіюйте посилання для майстра:', text);
           });
         } else {
-          window.prompt('Скопируйте ссылку для мастера:', text);
+          window.prompt('Скопіюйте посилання для майстра:', text);
         }
       }
 
@@ -841,14 +841,14 @@
           state.mastersPanelOpen = true;
         }
         ownerMastersCollapsible.classList.toggle('hidden', !state.mastersPanelOpen);
-        mastersChevron.textContent = state.mastersPanelOpen ? 'Скрыть ▲' : 'Управление ▼';
+        mastersChevron.textContent = state.mastersPanelOpen ? 'Сховати ▲' : 'Керування ▼';
 
         // Список мастеров для управления
         ownerMastersManageList.innerHTML = '';
         if (state.masters.length === 0) {
           ownerMastersManageList.innerHTML = `
             <div class="text-xs text-stone-400 py-2 text-center">
-              Добавьте первого мастера ниже, чтобы начать выставлять окошки.
+              Додайте першого майстра нижче, щоб почати виставляти віконця.
             </div>
           `;
           ownerScheduleSection.classList.add('hidden');
@@ -858,8 +858,8 @@
             const card = document.createElement('div');
             card.className = 'p-3 rounded-xl bg-stone-50 border border-stone-200/80 space-y-2 text-xs';
             const statusHtml = m.tg_connected
-              ? `<span class="text-emerald-600 font-medium">🟢 TG подключён${m.tg_username ? ` (@${escapeHtml(m.tg_username)})` : ''}</span>`
-              : `<span class="text-amber-600 font-medium">⚪ TG не подключён</span>`;
+              ? `<span class="text-emerald-600 font-medium">🟢 TG підключено${m.tg_username ? ` (@${escapeHtml(m.tg_username)})` : ''}</span>`
+              : `<span class="text-amber-600 font-medium">⚪ TG не підключено</span>`;
 
             card.innerHTML = `
               <div class="flex items-start justify-between gap-2">
@@ -868,11 +868,11 @@
                   ${m.bio ? `<div class="text-[11px] text-stone-500">${escapeHtml(m.bio)}</div>` : ''}
                   <div class="text-[11px] mt-0.5">${statusHtml}</div>
                 </div>
-                <button type="button" data-action="delete" class="text-[11px] text-stone-400 hover:text-red-600 font-medium">Удалить</button>
+                <button type="button" data-action="delete" class="text-[11px] text-stone-400 hover:text-red-600 font-medium">Видалити</button>
               </div>
               ${m.invite_url ? `
                 <button type="button" data-action="invite" class="w-full py-1.5 px-2.5 rounded-lg bg-white border border-stone-200 hover:border-rose-300 text-stone-700 font-medium text-[11px] transition flex items-center justify-center gap-1.5">
-                  🔗 Скопировать ссылку для подключения Telegram мастера
+                  🔗 Скопіювати посилання для підключення Telegram майстра
                 </button>
               ` : ''}
             `;
@@ -882,7 +882,7 @@
               inviteBtn.addEventListener('click', () => {
                 copyToClipboard(
                   m.invite_url,
-                  `Ссылка для ${m.name} скопирована! Отправьте её мастеру — пусть нажмёт «Старт» в боте.`
+                  `Посилання для ${m.name} скопійовано! Надішліть його майстру — нехай натисне «Старт» у боті.`
                 );
               });
             }
@@ -926,17 +926,17 @@
 
           if (existing && existing.is_booked) {
             btn.className = 'py-2.5 px-2 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs font-semibold flex flex-col items-center justify-center';
-            btn.innerHTML = `<span>${escapeHtml(timeStr)}</span><span class="text-[10px] text-amber-700">Занято</span>`;
+            btn.innerHTML = `<span>${escapeHtml(timeStr)}</span><span class="text-[10px] text-amber-700">Зайнято</span>`;
             btn.addEventListener('click', () => {
-              showToast('Слот занят клиентом. Отменить запись можно в списке ниже.');
+              showToast('Слот зайнятий клієнтом. Скасувати запис можна у списку нижче.');
             });
           } else if (existing && !existing.is_booked) {
             btn.className = 'py-2.5 px-2 rounded-xl border border-emerald-500 bg-emerald-500 text-white text-xs font-semibold flex flex-col items-center justify-center transition';
-            btn.innerHTML = `<span>${escapeHtml(timeStr)}</span><span class="text-[10px] text-emerald-100">Открыто ✓</span>`;
+            btn.innerHTML = `<span>${escapeHtml(timeStr)}</span><span class="text-[10px] text-emerald-100">Відкрито ✓</span>`;
             btn.addEventListener('click', () => handleToggleSlot(timeStr));
           } else {
             btn.className = 'py-2.5 px-2 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-500 text-xs font-medium flex flex-col items-center justify-center transition';
-            btn.innerHTML = `<span>${escapeHtml(timeStr)}</span><span class="text-[10px] text-stone-400">Выкл</span>`;
+            btn.innerHTML = `<span>${escapeHtml(timeStr)}</span><span class="text-[10px] text-stone-400">Вимк</span>`;
             btn.addEventListener('click', () => handleToggleSlot(timeStr));
           }
           ownerPresetSlotsGrid.appendChild(btn);
@@ -947,7 +947,7 @@
         if (state.allBookings.length === 0) {
           ownerBookingsList.innerHTML = `
             <div class="text-center py-6 text-xs text-stone-400">
-              Предстоящих записей пока нет.
+              Майбутніх записів поки немає.
             </div>
           `;
         } else {
@@ -957,20 +957,20 @@
             card.innerHTML = `
               <div class="flex items-center justify-between gap-2">
                 <div>
-                  <span class="font-bold text-stone-900 text-sm">🗓 ${escapeHtml(b.humanDate)} в ${escapeHtml(b.time)}</span>
+                  <span class="font-bold text-stone-900 text-sm">🗓 ${escapeHtml(b.humanDate)} о ${escapeHtml(b.time)}</span>
                   <span class="ml-1.5 inline-block px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-semibold">${escapeHtml(b.masterName)}</span>
-                  ${b.confirmed ? `<span class="ml-1 inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-semibold">✅ Подтверждено</span>` : ''}
+                  ${b.confirmed ? `<span class="ml-1 inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-semibold">✅ Підтверджено</span>` : ''}
                 </div>
                 <div class="flex items-center gap-3 flex-shrink-0">
-                  ${b.clientTgId ? `<button type="button" data-action="ban" class="text-stone-400 hover:text-red-600 font-medium text-[11px]">🚫 В ЧС</button>` : ''}
-                  <button type="button" data-action="cancel" class="text-red-500 hover:text-red-700 font-medium text-[11px]">Отменить</button>
+                  ${b.clientTgId ? `<button type="button" data-action="ban" class="text-stone-400 hover:text-red-600 font-medium text-[11px]">🚫 У ЧС</button>` : ''}
+                  <button type="button" data-action="cancel" class="text-red-500 hover:text-red-700 font-medium text-[11px]">Скасувати</button>
                 </div>
               </div>
               <div class="text-stone-700">
-                <span class="font-medium">Клиент:</span> ${escapeHtml(b.clientName)} <span class="text-stone-500">(${escapeHtml(b.clientPhone)})</span>
+                <span class="font-medium">Клієнт:</span> ${escapeHtml(b.clientName)} <span class="text-stone-500">(${escapeHtml(b.clientPhone)})</span>
               </div>
               <div class="p-2.5 rounded-xl bg-white border border-stone-200/60 text-stone-600">
-                <span class="font-semibold text-stone-800">💬 Пожелания:</span> ${b.wishes ? escapeHtml(b.wishes) : 'Не указаны'}
+                <span class="font-semibold text-stone-800">💬 Побажання:</span> ${b.wishes ? escapeHtml(b.wishes) : 'Не вказані'}
               </div>
             `;
             card.querySelector('[data-action="cancel"]').addEventListener('click', () => handleCancelBooking(b.id));
@@ -982,7 +982,7 @@
           });
         }
 
-        // Чёрный список
+        // Чорний список
         if (state.bannedUsers.length === 0) {
           ownerBannedSection.classList.add('hidden');
         } else {
@@ -994,10 +994,10 @@
             row.className = 'p-2.5 rounded-xl bg-stone-50 border border-stone-200/70 flex items-center justify-between gap-2';
             row.innerHTML = `
               <div>
-                <div class="font-semibold text-stone-800">${escapeHtml(u.name || 'Пользователь')}</div>
+                <div class="font-semibold text-stone-800">${escapeHtml(u.name || 'Користувач')}</div>
                 <div class="text-[10px] text-stone-400">ID: ${escapeHtml(u.tg_id)} · ${escapeHtml(u.banned_at)}</div>
               </div>
-              <button type="button" class="text-[11px] text-emerald-600 hover:underline font-medium">Разблокировать</button>
+              <button type="button" class="text-[11px] text-emerald-600 hover:underline font-medium">Розблокувати</button>
             `;
             row.querySelector('button').addEventListener('click', () => handleUnbanUser(u.tg_id));
             ownerBannedList.appendChild(row);
@@ -1010,13 +1010,13 @@
         const name = newMasterName.value.trim();
         const bio = newMasterBio.value.trim();
         if (name.length < 2) {
-          showToast('Введите имя мастера');
+          showToast('Введіть імʼя майстра');
           return;
         }
         try {
           const { data } = await apiRequest('/api/owner/masters/add', 'POST', { name, bio });
           if (!data.ok) {
-            showToast(data.error || 'Не удалось добавить мастера');
+            showToast(data.error || 'Не вдалося додати майстра');
             return;
           }
           newMasterName.value = '';
@@ -1025,9 +1025,9 @@
             state.selectedMasterId = data.master_id;
             renderAll();
           }
-          showToast(`Мастер «${name}» добавлен! Нажмите «Скопировать ссылку», чтобы подключить его Telegram.`);
+          showToast(`Майстра «${name}» додано! Натисніть «Скопіювати посилання», щоб підключити його Telegram.`);
         } catch (err) {
-          showToast('Ошибка соединения с сервером');
+          showToast('Помилка зʼєднання з сервером');
         }
       });
 
@@ -1035,12 +1035,12 @@
         try {
           const { data } = await apiRequest('/api/owner/masters/delete', 'POST', { master_id: masterId });
           if (!data.ok) {
-            showToast(data.error || 'Не удалось удалить мастера');
+            showToast(data.error || 'Не вдалося видалити майстра');
             return;
           }
-          showToast('Мастер удалён');
+          showToast('Майстра видалено');
         } catch (err) {
-          showToast('Ошибка соединения с сервером');
+          showToast('Помилка зʼєднання з сервером');
         }
       }
 
@@ -1053,12 +1053,12 @@
             time_str: timeStr
           });
           if (!data.ok) {
-            showToast(data.error || 'Не удалось обновить слот');
+            showToast(data.error || 'Не вдалося оновити слот');
             return;
           }
-          showToast(data.action === 'added' ? `Открыто окошко на ${timeStr}` : `Окошко ${timeStr} закрыто`);
+          showToast(data.action === 'added' ? `Відкрито віконце на ${timeStr}` : `Віконце ${timeStr} закрито`);
         } catch (e) {
-          showToast('Ошибка соединения с сервером');
+          showToast('Помилка зʼєднання з сервером');
         }
       }
 
@@ -1066,12 +1066,12 @@
         try {
           const { data } = await apiRequest('/api/cancel', 'POST', { slot_id: slotId });
           if (!data.ok) {
-            showToast(data.error || 'Не удалось отменить запись');
+            showToast(data.error || 'Не вдалося скасувати запис');
             return;
           }
-          showToast('Запись отменена, окошко снова свободно');
+          showToast('Запис скасовано, віконце знову вільне');
         } catch (e) {
-          showToast('Ошибка соединения с сервером');
+          showToast('Помилка зʼєднання з сервером');
         }
       }
 
@@ -1079,22 +1079,22 @@
         try {
           const { data } = await apiRequest('/api/owner/ban', 'POST', { tg_id: tgId, name });
           if (!data.ok) {
-            showToast(data.error || 'Не удалось заблокировать');
+            showToast(data.error || 'Не вдалося заблокувати');
             return;
           }
           await handleCancelBooking(slotId);
-          showToast('Клиент добавлен в чёрный список, запись отменена');
+          showToast('Клієнта додано до чорного списку, запис скасовано');
         } catch (e) {
-          showToast('Ошибка соединения с сервером');
+          showToast('Помилка зʼєднання з сервером');
         }
       }
 
       async function handleUnbanUser(tgId) {
         try {
           const { data } = await apiRequest('/api/owner/unban', 'POST', { tg_id: tgId });
-          if (data.ok) showToast('Пользователь разблокирован');
+          if (data.ok) showToast('Користувача розблоковано');
         } catch (e) {
-          showToast('Ошибка соединения с сервером');
+          showToast('Помилка зʼєднання з сервером');
         }
       }
 
@@ -1103,7 +1103,7 @@
         if (!val || !state.selectedMasterId) return;
         const slots = getSlotsForMasterAndDate(state.selectedMasterId, state.selectedDate);
         if (slots.some(s => s.time_str === val)) {
-          showToast(`Время ${val} уже есть на этот день`);
+          showToast(`Час ${val} уже є на цей день`);
           return;
         }
         await handleToggleSlot(val);
@@ -1112,7 +1112,7 @@
       toggleMastersPanelBtn.addEventListener('click', () => {
         state.mastersPanelOpen = !state.mastersPanelOpen;
         ownerMastersCollapsible.classList.toggle('hidden', !state.mastersPanelOpen);
-        mastersChevron.textContent = state.mastersPanelOpen ? 'Скрыть ▲' : 'Управление ▼';
+        mastersChevron.textContent = state.mastersPanelOpen ? 'Сховати ▲' : 'Керування ▼';
       });
 
       function renderStdTimesGrid() {
@@ -1169,7 +1169,7 @@
 
       saveStdTimesBtn.addEventListener('click', async () => {
         if (state.draftStandardTimes.length === 0) {
-          showToast('Выберите хотя бы одно время');
+          showToast('Оберіть хоча б один час');
           return;
         }
         try {
@@ -1177,13 +1177,13 @@
             times: state.draftStandardTimes
           });
           if (!data.ok) {
-            showToast(data.error || 'Не удалось сохранить шаблон');
+            showToast(data.error || 'Не вдалося зберегти шаблон');
             return;
           }
           stdSettingsPanel.classList.add('hidden');
-          showToast(`Шаблон сохранён (${state.standardTimes.length} слотов в день)`);
+          showToast(`Шаблон збережено (${state.standardTimes.length} слотів на день)`);
         } catch (e) {
-          showToast('Ошибка соединения с сервером');
+          showToast('Помилка зʼєднання з сервером');
         }
       });
 
@@ -1195,9 +1195,9 @@
             date_iso: state.selectedDate,
             times: state.standardTimes
           });
-          if (data.ok) showToast(`Открыт стандартный день (${state.standardTimes.length} слотов)`);
+          if (data.ok) showToast(`Відкрито стандартний день (${state.standardTimes.length} слотів)`);
         } catch (e) {
-          showToast('Ошибка соединения с сервером');
+          showToast('Помилка зʼєднання з сервером');
         }
       });
 
@@ -1208,9 +1208,9 @@
             master_id: state.selectedMasterId,
             date_iso: state.selectedDate
           });
-          if (data.ok) showToast('Все свободные окошки на этот день удалены');
+          if (data.ok) showToast('Усі вільні віконця на цей день видалено');
         } catch (e) {
-          showToast('Ошибка соединения с сервером');
+          showToast('Помилка зʼєднання з сервером');
         }
       });
 
@@ -1222,14 +1222,14 @@
             start_date_iso: state.selectedDate
           });
           if (!data.ok) {
-            showToast(data.error || 'Не удалось заполнить неделю');
+            showToast(data.error || 'Не вдалося заповнити тиждень');
             return;
           }
           showToast(data.added_count > 0
-            ? `Заполнено на 7 дней вперёд (добавлено окошек: ${data.added_count})`
-            : 'Все стандартные окошки на эти 7 дней уже открыты');
+            ? `Заповнено на 7 днів уперед (додано віконець: ${data.added_count})`
+            : 'Усі стандартні віконця на ці 7 днів уже відкриті');
         } catch (e) {
-          showToast('Ошибка соединения с сервером');
+          showToast('Помилка зʼєднання з сервером');
         }
       });
 
@@ -1285,25 +1285,25 @@
         e.preventDefault();
         const master = getSelectedMaster();
         if (!master) {
-          showToast('Сначала выберите мастера');
+          showToast('Спочатку оберіть майстра');
           return;
         }
         if (!state.selectedTime) {
-          showToast('Сначала выберите свободное время выше');
+          showToast('Спочатку оберіть вільний час вище');
           return;
         }
         const name = clientNameInput.value.trim();
         const phone = clientPhoneInput.value.trim();
         const wishes = clientWishesInput.value.trim();
         if (!name || !phone) {
-          showToast('Укажите имя и контакт для связи');
+          showToast('Вкажіть імʼя та контакт для звʼязку');
           return;
         }
 
         const dayObj = getDayObj(state.selectedDate);
         const bookedTime = state.selectedTime;
         submitBookingBtn.disabled = true;
-        submitBookingBtn.textContent = 'Отправляем запись...';
+        submitBookingBtn.textContent = 'Надсилаємо запис...';
 
         try {
           const { data } = await apiRequest('/api/book', 'POST', {
@@ -1318,15 +1318,15 @@
           });
 
           if (!data.ok) {
-            showToast(data.error || 'Не удалось записаться');
+            showToast(data.error || 'Не вдалося записатися');
             return;
           }
 
-          modalSummaryText.textContent = `Мастер ${master.name} ждёт вас ${dayObj.humanDate} в ${bookedTime}. Уведомление уже отправлено в Telegram.`;
+          modalSummaryText.textContent = `Майстер ${master.name} чекає на вас ${dayObj.humanDate} о ${bookedTime}. Сповіщення вже надіслано в Telegram.`;
           modalWishesBox.innerHTML = `
-            <div><strong>Мастер:</strong> ${escapeHtml(master.name)}</div>
+            <div><strong>Майстер:</strong> ${escapeHtml(master.name)}</div>
             <div class="mt-1"><strong>Контакт:</strong> ${escapeHtml(name)} (${escapeHtml(phone)})</div>
-            <div class="mt-1"><strong>Пожелания:</strong> ${wishes ? escapeHtml(wishes) : 'Не указаны'}</div>
+            <div class="mt-1"><strong>Побажання:</strong> ${wishes ? escapeHtml(wishes) : 'Не вказані'}</div>
           `;
           successModal.classList.remove('hidden');
           state.selectedTime = null;
@@ -1334,9 +1334,9 @@
           resetDesignPhoto();
           renderAll();
         } catch (err) {
-          showToast('Ошибка сети. Попробуйте ещё раз.');
+          showToast('Помилка мережі. Спробуйте ще раз.');
         } finally {
-          submitBookingBtn.textContent = 'Записаться на маникюр';
+          submitBookingBtn.textContent = 'Записатися на манікюр';
           renderClientMyBookings();
         }
       });
@@ -1390,8 +1390,8 @@
           }
         } catch (e) {
           loadingScreen.classList.add('hidden');
-          document.getElementById('outsideTitle').textContent = 'Нет связи с сервером бота';
-          document.getElementById('outsideText').textContent = 'Не удалось подключиться к серверу. Проверьте, что бот запущен.';
+          document.getElementById('outsideTitle').textContent = 'Немає звʼязку з сервером бота';
+          document.getElementById('outsideText').textContent = 'Не вдалося підключитися до сервера. Перевірте, чи запущений бот.';
           outsideTgScreen.classList.remove('hidden');
         }
       }
