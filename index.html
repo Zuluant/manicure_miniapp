@@ -103,7 +103,11 @@
           <h2 class="text-xs font-bold uppercase tracking-wider text-stone-500">2. Выберите дату</h2>
           <span id="selectedDateLabel" class="text-xs font-semibold text-stone-800"></span>
         </div>
-        <div id="clientDateStrip" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+        <div class="relative flex items-center gap-1">
+          <button type="button" data-scroll-target="clientDateStrip" data-scroll-dir="-1" class="flex-shrink-0 w-7 h-14 rounded-xl bg-white border border-stone-200/80 hover:border-rose-300 text-stone-500 hover:text-stone-900 flex items-center justify-center text-base font-bold transition shadow-2xs" aria-label="Назад">‹</button>
+          <div id="clientDateStrip" class="flex-1 flex gap-2 overflow-x-auto no-scrollbar pb-1 scroll-smooth cursor-grab active:cursor-grabbing"></div>
+          <button type="button" data-scroll-target="clientDateStrip" data-scroll-dir="1" class="flex-shrink-0 w-7 h-14 rounded-xl bg-white border border-stone-200/80 hover:border-rose-300 text-stone-500 hover:text-stone-900 flex items-center justify-center text-base font-bold transition shadow-2xs" aria-label="Вперёд">›</button>
+        </div>
       </section>
 
       <!-- Шаг 3: Выбор времени -->
@@ -226,7 +230,11 @@
             <h2 class="text-xs font-bold uppercase tracking-wider text-stone-500">Выберите день</h2>
             <span id="ownerSelectedDateTitle" class="text-xs font-semibold text-stone-800"></span>
           </div>
-          <div id="ownerDateStrip" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+          <div class="relative flex items-center gap-1">
+            <button type="button" data-scroll-target="ownerDateStrip" data-scroll-dir="-1" class="flex-shrink-0 w-7 h-14 rounded-xl bg-white border border-stone-200/80 hover:border-rose-300 text-stone-500 hover:text-stone-900 flex items-center justify-center text-base font-bold transition shadow-2xs" aria-label="Назад">‹</button>
+            <div id="ownerDateStrip" class="flex-1 flex gap-2 overflow-x-auto no-scrollbar pb-1 scroll-smooth cursor-grab active:cursor-grabbing"></div>
+            <button type="button" data-scroll-target="ownerDateStrip" data-scroll-dir="1" class="flex-shrink-0 w-7 h-14 rounded-xl bg-white border border-stone-200/80 hover:border-rose-300 text-stone-500 hover:text-stone-900 flex items-center justify-center text-base font-bold transition shadow-2xs" aria-label="Вперёд">›</button>
+          </div>
         </div>
 
         <!-- Управление окошками -->
@@ -1393,6 +1401,57 @@
           outsideTgScreen.classList.remove('hidden');
         }
       }
+
+      // Удобная горизонтальная прокрутка на ПК: колёсико мыши + стрелки + перетаскивание
+      function enableDesktopHorizontalScroll(el) {
+        if (!el) return;
+        el.addEventListener('wheel', (e) => {
+          if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+            e.preventDefault();
+            el.scrollLeft += e.deltaY;
+          }
+        }, { passive: false });
+
+        let isDown = false;
+        let startX = 0;
+        let scrollStart = 0;
+        let moved = false;
+
+        el.addEventListener('mousedown', (e) => {
+          isDown = true;
+          moved = false;
+          startX = e.pageX - el.offsetLeft;
+          scrollStart = el.scrollLeft;
+        });
+        window.addEventListener('mouseup', () => { isDown = false; });
+        el.addEventListener('mousemove', (e) => {
+          if (!isDown) return;
+          const x = e.pageX - el.offsetLeft;
+          const walk = x - startX;
+          if (Math.abs(walk) > 6) moved = true;
+          if (moved) {
+            e.preventDefault();
+            el.scrollLeft = scrollStart - walk;
+          }
+        });
+        el.addEventListener('click', (e) => {
+          if (moved) {
+            e.preventDefault();
+            e.stopPropagation();
+            moved = false;
+          }
+        }, true);
+      }
+
+      [clientDateStrip, ownerDateStrip, clientMastersList, ownerMasterTabs].forEach(enableDesktopHorizontalScroll);
+
+      document.querySelectorAll('[data-scroll-target]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = document.getElementById(btn.getAttribute('data-scroll-target'));
+          const dir = Number(btn.getAttribute('data-scroll-dir') || 1);
+          if (target) target.scrollBy({ left: dir * 220, behavior: 'smooth' });
+        });
+      });
 
       bootstrap();
     })();
