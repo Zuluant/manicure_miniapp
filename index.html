@@ -53,7 +53,7 @@
       <span class="font-medium text-stone-300">Режим просмотра</span>
       <div class="flex bg-stone-800 p-0.5 rounded-lg gap-1">
         <button id="roleOwnerBtn" type="button" class="px-3 py-1 rounded-md font-medium transition-all bg-amber-500 text-stone-950 shadow-sm">
-          👑 Мастер <span id="ownerBadgeCount" class="ml-1 px-1.5 py-0.2 rounded-full bg-stone-900/20 text-[10px]">0</span>
+          👑 Владелец <span id="ownerBadgeCount" class="ml-1 px-1.5 py-0.2 rounded-full bg-stone-900/20 text-[10px]">0</span>
         </button>
         <button id="roleClientBtn" type="button" class="px-3 py-1 rounded-md font-medium transition-all text-stone-300 hover:text-white">
           👀 Как клиент
@@ -89,31 +89,39 @@
         <div id="clientMyBookingsList" class="space-y-2 text-xs"></div>
       </section>
 
-      <!-- Шаг 1: Выбор даты -->
+      <!-- Шаг 1: Выбор мастера -->
       <section class="space-y-2.5">
         <div class="flex items-center justify-between">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-stone-500">1. Выберите дату</h2>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-stone-500">1. Выберите мастера</h2>
+        </div>
+        <div id="clientMastersList" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1"></div>
+      </section>
+
+      <!-- Шаг 2: Выбор даты -->
+      <section class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-stone-500">2. Выберите дату</h2>
           <span id="selectedDateLabel" class="text-xs font-semibold text-stone-800"></span>
         </div>
         <div id="clientDateStrip" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
       </section>
 
-      <!-- Шаг 2: Выбор времени -->
+      <!-- Шаг 3: Выбор времени -->
       <section class="space-y-2.5">
         <div class="flex items-center justify-between">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-stone-500">2. Свободное время</h2>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-stone-500">3. Свободное время</h2>
           <span id="freeSlotsCounter" class="text-xs font-medium text-stone-500"></span>
         </div>
         <div id="clientSlotsGrid" class="grid grid-cols-3 gap-2"></div>
       </section>
 
-      <!-- Уведомление, если клиент уже записан (лимит записей) или заблокирован -->
+      <!-- Уведомление, если клиент уже записан (лимит 1 запись) или заблокирован -->
       <div id="clientLimitBanner" class="hidden rounded-2xl p-3.5 bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-relaxed"></div>
 
-      <!-- Шаг 3: Форма записи и пожелания -->
+      <!-- Шаг 4: Форма записи и пожелания -->
       <section class="bg-white rounded-2xl p-4 border border-stone-200/80 shadow-xs space-y-4">
-        <div class="flex items-center justify-between gap-2">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-stone-500">3. Данные и пожелания</h2>
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-stone-500">4. Данные и пожелания</h2>
           <span id="chosenSlotBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-600">Выберите время выше</span>
         </div>
 
@@ -136,7 +144,6 @@
               placeholder="Напишите, нужно ли снятие, ремонт ногтя, желаемую форму или дизайн..."
               class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50/50 text-sm focus:outline-none focus:border-rose-400 focus:bg-white transition resize-none"></textarea>
 
-            <!-- Быстрые теги пожеланий -->
             <div class="flex flex-wrap gap-1.5 mt-2">
               <button type="button" data-wish="Снятие старого покрытия" class="wish-chip text-[11px] px-2.5 py-1 rounded-full bg-stone-100 hover:bg-rose-50 hover:text-rose-600 text-stone-600 transition">+ Снятие</button>
               <button type="button" data-wish="Однотонное покрытие" class="wish-chip text-[11px] px-2.5 py-1 rounded-full bg-stone-100 hover:bg-rose-50 hover:text-rose-600 text-stone-600 transition">+ Однотон</button>
@@ -155,52 +162,83 @@
     </main>
 
     <!-- =============================================================== -->
-    <!-- ПАНЕЛЬ ВЛАДЕЛЬЦА (МАСТЕРА)                                      -->
+    <!-- ПАНЕЛЬ ВЛАДЕЛЬЦА                                                -->
     <!-- =============================================================== -->
     <main id="ownerView" class="hidden px-4 space-y-5">
 
-      <!-- Выбор даты для редактирования слотов -->
-      <section class="space-y-2.5">
+      <!-- Блок 1: Управление мастерами -->
+      <section class="bg-white rounded-2xl p-4 border border-stone-200/80 shadow-xs space-y-3">
         <div class="flex items-center justify-between">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-stone-500">Выберите день</h2>
-          <span id="ownerSelectedDateTitle" class="text-xs font-semibold text-stone-800"></span>
+          <h2 class="text-sm font-bold text-stone-900">👩‍🎨 Мастера студии</h2>
+          <span id="mastersCountBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-stone-100 text-stone-600">0</span>
         </div>
-        <div id="ownerDateStrip" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+
+        <div id="ownerMastersManageList" class="space-y-2"></div>
+
+        <!-- Форма добавления мастера -->
+        <form id="addMasterForm" class="pt-2.5 border-t border-stone-100 space-y-2">
+          <div class="grid grid-cols-2 gap-2">
+            <input id="newMasterName" type="text" required maxlength="40" placeholder="Имя мастера *"
+              class="px-3 py-2 rounded-xl border border-stone-200 bg-stone-50 text-xs focus:outline-none focus:border-rose-400 focus:bg-white" />
+            <input id="newMasterBio" type="text" maxlength="100" placeholder="Специализация (опц.)"
+              class="px-3 py-2 rounded-xl border border-stone-200 bg-stone-50 text-xs focus:outline-none focus:border-rose-400 focus:bg-white" />
+          </div>
+          <button type="submit"
+            class="w-full py-2 rounded-xl bg-stone-900 text-white text-xs font-semibold hover:bg-stone-800 transition">
+            + Добавить мастера
+          </button>
+        </form>
       </section>
 
-      <!-- Управление окошками -->
-      <section class="bg-white rounded-2xl p-4 border border-stone-200/80 shadow-xs space-y-3.5">
-        <div class="flex items-center justify-between">
-          <h2 class="text-sm font-bold text-stone-900">Свободные окошки</h2>
-          <span class="text-[11px] text-stone-400">Нажмите, чтобы открыть / закрыть</span>
+      <!-- Блок 2: Расписание выбранного мастера -->
+      <section id="ownerScheduleSection" class="space-y-4">
+        <!-- Выбор мастера для расписания -->
+        <div class="space-y-2">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-stone-500">Расписание мастера</h2>
+          <div id="ownerMasterTabs" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
         </div>
 
-        <div id="ownerPresetSlotsGrid" class="grid grid-cols-4 gap-2"></div>
-
-        <!-- Своё время -->
-        <div class="pt-2 border-t border-stone-100 flex items-center gap-2">
-          <input id="customTimeInput" type="time" value="11:30"
-            class="flex-1 px-3 py-2 rounded-xl border border-stone-200 bg-stone-50 text-sm font-medium focus:outline-none focus:border-rose-400" />
-          <button id="addCustomTimeBtn" type="button"
-            class="px-4 py-2 rounded-xl bg-stone-900 text-white text-xs font-semibold hover:bg-stone-800 transition">
-            + Добавить время
-          </button>
+        <!-- Выбор даты -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-stone-500">Выберите день</h2>
+            <span id="ownerSelectedDateTitle" class="text-xs font-semibold text-stone-800"></span>
+          </div>
+          <div id="ownerDateStrip" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
         </div>
 
-        <!-- Быстрые действия на день -->
-        <div class="grid grid-cols-2 gap-2 pt-1">
-          <button id="fillStandardDayBtn" type="button"
-            class="py-2 px-3 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-xs font-semibold hover:bg-emerald-100 transition">
-            ⚡ Стандартный день
-          </button>
-          <button id="clearFreeSlotsBtn" type="button"
-            class="py-2 px-3 rounded-xl bg-stone-100 text-stone-600 text-xs font-semibold hover:bg-red-50 hover:text-red-600 transition">
-            🗑 Убрать свободные
-          </button>
+        <!-- Управление окошками -->
+        <div class="bg-white rounded-2xl p-4 border border-stone-200/80 shadow-xs space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-stone-900">Свободные окошки</h2>
+            <span class="text-[11px] text-stone-400">Нажмите: открыть / закрыть</span>
+          </div>
+
+          <div id="ownerPresetSlotsGrid" class="grid grid-cols-4 gap-2"></div>
+
+          <div class="pt-2 border-t border-stone-100 flex items-center gap-2">
+            <input id="customTimeInput" type="time" value="11:30"
+              class="flex-1 px-3 py-2 rounded-xl border border-stone-200 bg-stone-50 text-sm font-medium focus:outline-none focus:border-rose-400" />
+            <button id="addCustomTimeBtn" type="button"
+              class="px-4 py-2 rounded-xl bg-stone-900 text-white text-xs font-semibold hover:bg-stone-800 transition">
+              + Добавить время
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button id="fillStandardDayBtn" type="button"
+              class="py-2 px-3 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-xs font-semibold hover:bg-emerald-100 transition">
+              ⚡ Стандартный день
+            </button>
+            <button id="clearFreeSlotsBtn" type="button"
+              class="py-2 px-3 rounded-xl bg-stone-100 text-stone-600 text-xs font-semibold hover:bg-red-50 hover:text-red-600 transition">
+              🗑 Убрать свободные
+            </button>
+          </div>
         </div>
       </section>
 
-      <!-- Список всех записей клиентов -->
+      <!-- Блок 3: Предстоящие записи -->
       <section class="bg-white rounded-2xl p-4 border border-stone-200/80 shadow-xs space-y-3">
         <div class="flex items-center justify-between">
           <h2 class="text-sm font-bold text-stone-900">Предстоящие записи</h2>
@@ -209,7 +247,7 @@
         <div id="ownerBookingsList" class="space-y-2.5"></div>
       </section>
 
-      <!-- Чёрный список клиентов (только для владельца) -->
+      <!-- Блок 4: Чёрный список -->
       <section id="ownerBannedSection" class="hidden bg-white rounded-2xl p-4 border border-stone-200/80 shadow-xs space-y-3">
         <div class="flex items-center justify-between">
           <h2 class="text-sm font-bold text-stone-900">Чёрный список</h2>
@@ -271,7 +309,6 @@
       const WEEKDAYS_SHORT = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
       const WEEKDAYS_FULL = ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
 
-      // Генерируем 14 дней начиная с сегодня
       const DAYS = [];
       const today = new Date();
       for (let i = 0; i < 14; i++) {
@@ -279,9 +316,8 @@
         const y = d.getFullYear();
         const m = String(d.getMonth() + 1).padStart(2, '0');
         const day = String(d.getDate()).padStart(2, '0');
-        const iso = `${y}-${m}-${day}`;
         DAYS.push({
-          iso,
+          iso: `${y}-${m}-${day}`,
           dayNum: d.getDate(),
           dayShort: i === 0 ? 'Сегодня' : (i === 1 ? 'Завтра' : WEEKDAYS_SHORT[d.getDay()]),
           weekday: WEEKDAYS_FULL[d.getDay()],
@@ -294,9 +330,11 @@
         isBanned: false,
         maxBookings: 1,
         role: 'client',
+        masters: [],
+        selectedMasterId: null,
         selectedDate: DAYS[0].iso,
         selectedTime: null,
-        schedule: {},
+        rawSlots: [],
         allBookings: [],
         myBookings: [],
         bannedUsers: []
@@ -314,11 +352,13 @@
       const clientView = document.getElementById('clientView');
       const ownerView = document.getElementById('ownerView');
 
+      const clientMastersList = document.getElementById('clientMastersList');
       const clientDateStrip = document.getElementById('clientDateStrip');
       const selectedDateLabel = document.getElementById('selectedDateLabel');
       const freeSlotsCounter = document.getElementById('freeSlotsCounter');
       const clientSlotsGrid = document.getElementById('clientSlotsGrid');
       const chosenSlotBadge = document.getElementById('chosenSlotBadge');
+      const clientLimitBanner = document.getElementById('clientLimitBanner');
 
       const bookingForm = document.getElementById('bookingForm');
       const submitBookingBtn = document.getElementById('submitBookingBtn');
@@ -332,6 +372,14 @@
       const closeMyBookingsBtn = document.getElementById('closeMyBookingsBtn');
       const clientMyBookingsList = document.getElementById('clientMyBookingsList');
 
+      const mastersCountBadge = document.getElementById('mastersCountBadge');
+      const ownerMastersManageList = document.getElementById('ownerMastersManageList');
+      const addMasterForm = document.getElementById('addMasterForm');
+      const newMasterName = document.getElementById('newMasterName');
+      const newMasterBio = document.getElementById('newMasterBio');
+      const ownerScheduleSection = document.getElementById('ownerScheduleSection');
+      const ownerMasterTabs = document.getElementById('ownerMasterTabs');
+
       const ownerDateStrip = document.getElementById('ownerDateStrip');
       const ownerSelectedDateTitle = document.getElementById('ownerSelectedDateTitle');
       const ownerPresetSlotsGrid = document.getElementById('ownerPresetSlotsGrid');
@@ -341,7 +389,7 @@
       const clearFreeSlotsBtn = document.getElementById('clearFreeSlotsBtn');
       const ownerBookingsList = document.getElementById('ownerBookingsList');
       const totalBookingsBadge = document.getElementById('totalBookingsBadge');
-      const clientLimitBanner = document.getElementById('clientLimitBanner');
+
       const ownerBannedSection = document.getElementById('ownerBannedSection');
       const bannedCountBadge = document.getElementById('bannedCountBadge');
       const ownerBannedList = document.getElementById('ownerBannedList');
@@ -360,7 +408,7 @@
         toastText.textContent = msg;
         toastBox.classList.remove('hidden');
         if (toastTimer) clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => toastBox.classList.add('hidden'), 3500);
+        toastTimer = setTimeout(() => toastBox.classList.add('hidden'), 4000);
       }
       closeToastBtn.addEventListener('click', () => toastBox.classList.add('hidden'));
 
@@ -374,60 +422,67 @@
 
       function getDayObj(iso) {
         const found = DAYS.find(d => d.iso === iso);
-        if (found) return found;
-        return { iso, humanDate: iso, weekday: '', dayShort: '' };
+        return found || { iso, humanDate: iso, weekday: '', dayShort: '' };
       }
 
-      function getSlotsForDate(iso) {
-        return (state.schedule[iso] || []).slice().sort((a, b) => a.time.localeCompare(b.time));
+      function getSelectedMaster() {
+        return state.masters.find(m => m.id === state.selectedMasterId) || null;
       }
 
-      function applyServerSlots(slotsArray) {
-        const newSchedule = {};
-        const allBookings = [];
-        const myBookings = [];
+      function getSlotsForMasterAndDate(masterId, iso) {
+        if (!masterId) return [];
+        return state.rawSlots
+          .filter(s => s.master_id === masterId && s.date_iso === iso)
+          .sort((a, b) => a.time_str.localeCompare(b.time_str));
+      }
 
-        DAYS.forEach(d => { newSchedule[d.iso] = []; });
+      function getFreeSlotsCountForMaster(masterId) {
+        return state.rawSlots.filter(s => s.master_id === masterId && !s.is_booked).length;
+      }
 
-        (slotsArray || []).forEach(row => {
-          const dIso = row.date_iso;
-          if (!newSchedule[dIso]) newSchedule[dIso] = [];
-          const isBooked = Boolean(row.is_booked);
-          newSchedule[dIso].push({
-            id: row.id,
-            time: row.time_str,
-            booked: isBooked,
-            isMine: Boolean(row.is_mine)
-          });
-
-          if (isBooked) {
-            const dObj = getDayObj(dIso);
-            const record = {
-              id: row.id,
-              dateIso: dIso,
-              humanDate: dObj.humanDate,
-              time: row.time_str,
-              clientName: row.client_name || '',
-              clientPhone: row.client_phone || '',
-              clientTgId: row.client_tg_id || null,
-              wishes: row.client_wishes || '',
-              createdAt: row.created_at || ''
-            };
-            if (state.isOwner) allBookings.push(record);
-            if (row.is_mine) myBookings.push(record);
+      function applyServerData(data) {
+        if (Array.isArray(data.masters)) {
+          state.masters = data.masters;
+          if (!state.masters.some(m => m.id === state.selectedMasterId)) {
+            state.selectedMasterId = state.masters.length > 0 ? state.masters[0].id : null;
+            state.selectedTime = null;
           }
-        });
+        }
+        if (Array.isArray(data.banned_users)) {
+          state.bannedUsers = data.banned_users;
+        }
+        if (Array.isArray(data.slots)) {
+          state.rawSlots = data.slots;
+          const allBookings = [];
+          const myBookings = [];
+          data.slots.forEach(row => {
+            if (row.is_booked) {
+              const dObj = getDayObj(row.date_iso);
+              const rec = {
+                id: row.id,
+                masterId: row.master_id,
+                masterName: row.master_name || '',
+                dateIso: row.date_iso,
+                humanDate: dObj.humanDate,
+                time: row.time_str,
+                clientName: row.client_name || '',
+                clientPhone: row.client_phone || '',
+                clientTgId: row.client_tg_id || null,
+                wishes: row.client_wishes || '',
+                createdAt: row.created_at || ''
+              };
+              if (state.isOwner) allBookings.push(rec);
+              if (row.is_mine) myBookings.push(rec);
+            }
+          });
+          state.allBookings = allBookings;
+          state.myBookings = myBookings;
 
-        state.schedule = newSchedule;
-        state.allBookings = allBookings;
-        state.myBookings = myBookings;
-
-        // Если выбранное время пропало или заняли — сбрасываем
-        if (state.selectedTime) {
-          const stillFree = getSlotsForDate(state.selectedDate).some(
-            s => s.time === state.selectedTime && !s.booked
-          );
-          if (!stillFree) state.selectedTime = null;
+          if (state.selectedTime) {
+            const stillFree = getSlotsForMasterAndDate(state.selectedMasterId, state.selectedDate)
+              .some(s => s.time_str === state.selectedTime && !s.is_booked);
+            if (!stillFree) state.selectedTime = null;
+          }
         }
         renderAll();
       }
@@ -445,12 +500,7 @@
         }
         const res = await fetch(API_BASE + url, opts);
         const data = await res.json();
-        if (data && Array.isArray(data.banned_users)) {
-          state.bannedUsers = data.banned_users;
-        }
-        if (data && data.slots) {
-          applyServerSlots(data.slots);
-        }
+        if (data) applyServerData(data);
         return { status: res.status, data };
       }
 
@@ -492,17 +542,54 @@
         clientMyBookingsPanel.classList.add('hidden');
       });
 
+      function renderClientMasters() {
+        clientMastersList.innerHTML = '';
+        if (state.masters.length === 0) {
+          clientMastersList.innerHTML = `
+            <div class="w-full bg-white rounded-2xl p-4 text-center border border-dashed border-stone-200 text-xs text-stone-500">
+              Список мастеров пока пуст. Загляните чуть позже.
+            </div>
+          `;
+          return;
+        }
+        state.masters.forEach(m => {
+          const isSelected = m.id === state.selectedMasterId;
+          const freeCnt = getFreeSlotsCountForMaster(m.id);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `flex-shrink-0 min-w-[140px] max-w-[185px] text-left p-3 rounded-2xl border transition-all ${
+            isSelected
+              ? 'bg-stone-900 text-white border-stone-900 shadow-md'
+              : 'bg-white text-stone-800 border-stone-200/80 hover:border-rose-300'
+          }`;
+          btn.innerHTML = `
+            <div class="font-bold text-sm truncate">${escapeHtml(m.name)}</div>
+            <div class="text-[11px] truncate mt-0.5 ${isSelected ? 'text-stone-300' : 'text-stone-400'}">${escapeHtml(m.bio || 'Мастер маникюра')}</div>
+            <div class="text-[10px] font-medium mt-1.5 ${
+              freeCnt > 0
+                ? (isSelected ? 'text-rose-300' : 'text-emerald-600')
+                : 'text-stone-400'
+            }">${freeCnt > 0 ? `Свободно окошек: ${freeCnt}` : 'Нет свободных мест'}</div>
+          `;
+          btn.addEventListener('click', () => {
+            state.selectedMasterId = m.id;
+            state.selectedTime = null;
+            renderAll();
+          });
+          clientMastersList.appendChild(btn);
+        });
+      }
+
       function renderDateStrips() {
         clientDateStrip.innerHTML = '';
         ownerDateStrip.innerHTML = '';
 
         DAYS.forEach(d => {
-          const slots = getSlotsForDate(d.iso);
-          const freeCount = slots.filter(s => !s.booked).length;
-          const bookedCount = slots.filter(s => s.booked).length;
+          const slots = getSlotsForMasterAndDate(state.selectedMasterId, d.iso);
+          const freeCount = slots.filter(s => !s.is_booked).length;
+          const bookedCount = slots.filter(s => s.is_booked).length;
           const isSelected = state.selectedDate === d.iso;
 
-          // Кнопка даты для клиента
           const cBtn = document.createElement('button');
           cBtn.type = 'button';
           cBtn.className = `flex-shrink-0 w-20 py-2.5 px-2 rounded-2xl border text-center transition-all ${
@@ -526,7 +613,6 @@
           });
           clientDateStrip.appendChild(cBtn);
 
-          // Кнопка даты для владельца
           if (state.isOwner) {
             const oBtn = document.createElement('button');
             oBtn.type = 'button';
@@ -551,41 +637,48 @@
 
       function renderClientSlots() {
         const dayObj = getDayObj(state.selectedDate);
+        const master = getSelectedMaster();
         selectedDateLabel.textContent = `${dayObj.humanDate} (${dayObj.weekday})`;
 
-        const slots = getSlotsForDate(state.selectedDate);
-        const freeSlots = slots.filter(s => !s.booked);
+        const slots = getSlotsForMasterAndDate(state.selectedMasterId, state.selectedDate);
+        const freeSlots = slots.filter(s => !s.is_booked);
         freeSlotsCounter.textContent = freeSlots.length > 0
           ? `Доступно: ${freeSlots.length}`
           : 'Нет свободных мест';
 
         clientSlotsGrid.innerHTML = '';
 
-        if (slots.length === 0) {
+        if (!master) {
           clientSlotsGrid.innerHTML = `
             <div class="col-span-3 bg-white rounded-2xl p-5 text-center border border-dashed border-stone-200 text-xs text-stone-500">
-              На эту дату свободных окошек пока нет. Попробуйте выбрать другой день.
+              Сначала выберите мастера выше.
+            </div>
+          `;
+        } else if (slots.length === 0) {
+          clientSlotsGrid.innerHTML = `
+            <div class="col-span-3 bg-white rounded-2xl p-5 text-center border border-dashed border-stone-200 text-xs text-stone-500">
+              У мастера ${escapeHtml(master.name)} на эту дату пока нет свободных окошек. Выберите другой день или другого мастера.
             </div>
           `;
         } else {
           slots.forEach(slot => {
             const btn = document.createElement('button');
             btn.type = 'button';
-            const isChosen = state.selectedTime === slot.time && !slot.booked;
+            const isChosen = state.selectedTime === slot.time_str && !slot.is_booked;
 
-            if (slot.booked) {
+            if (slot.is_booked) {
               btn.disabled = true;
               btn.className = 'py-3 px-2 rounded-xl border border-stone-200 bg-stone-100 text-stone-400 text-xs font-medium line-through cursor-not-allowed flex items-center justify-center gap-1';
-              btn.innerHTML = `<span>${escapeHtml(slot.time)}</span> <span class="text-[10px] no-underline">(занято)</span>`;
+              btn.innerHTML = `<span>${escapeHtml(slot.time_str)}</span> <span class="text-[10px] no-underline">(занято)</span>`;
             } else {
               btn.className = `py-3 px-2 rounded-xl border text-sm font-semibold transition-all flex items-center justify-center ${
                 isChosen
                   ? 'bg-rose-500 text-white border-rose-500 shadow-md scale-[1.02]'
                   : 'bg-white text-stone-800 border-stone-200/90 hover:border-rose-400 hover:bg-rose-50/40'
               }`;
-              btn.textContent = `🕒 ${slot.time}`;
+              btn.textContent = `🕒 ${slot.time_str}`;
               btn.addEventListener('click', () => {
-                state.selectedTime = slot.time;
+                state.selectedTime = slot.time_str;
                 renderClientSlots();
               });
             }
@@ -593,8 +686,8 @@
           });
         }
 
-        if (state.selectedTime) {
-          chosenSlotBadge.textContent = `${dayObj.humanDate}, ${state.selectedTime}`;
+        if (state.selectedTime && master) {
+          chosenSlotBadge.textContent = `${master.name} · ${dayObj.humanDate}, ${state.selectedTime}`;
           chosenSlotBadge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
         } else {
           chosenSlotBadge.textContent = 'Выберите время выше';
@@ -611,15 +704,15 @@
           submitBookingBtn.disabled = true;
         } else if (!state.isOwner && state.myBookings.length >= state.maxBookings) {
           const b = state.myBookings[0];
-          clientLimitBanner.textContent = `У вас уже есть активная запись (${b.humanDate} в ${b.time}). Чтобы выбрать другое время, сначала отмените её в разделе «Мои записи».`;
+          clientLimitBanner.textContent = `У вас уже есть активная запись (${b.masterName}, ${b.humanDate} в ${b.time}). Чтобы выбрать другое время, сначала отмените её в разделе «Мои записи».`;
           clientLimitBanner.classList.remove('hidden');
           submitBookingBtn.disabled = true;
         } else {
           clientLimitBanner.classList.add('hidden');
           submitBookingBtn.disabled = false;
         }
-        clientMyBookingsList.innerHTML = '';
 
+        clientMyBookingsList.innerHTML = '';
         if (state.myBookings.length === 0) {
           clientMyBookingsList.innerHTML = `<p class="text-stone-400 py-1">У вас пока нет активных записей.</p>`;
           return;
@@ -630,7 +723,7 @@
           item.className = 'p-3 rounded-xl bg-stone-50 border border-stone-200/70 flex items-start justify-between gap-2';
           item.innerHTML = `
             <div class="space-y-0.5">
-              <div class="font-semibold text-stone-800">${escapeHtml(b.humanDate)} в ${escapeHtml(b.time)}</div>
+              <div class="font-semibold text-stone-800">${escapeHtml(b.humanDate)} в ${escapeHtml(b.time)} · ${escapeHtml(b.masterName)}</div>
               <div class="text-stone-500">${b.wishes ? `Пожелания: «${escapeHtml(b.wishes)}»` : 'Без дополнительных пожеланий'}</div>
             </div>
             <button type="button" class="text-[11px] text-red-500 hover:underline font-medium flex-shrink-0">Отменить</button>
@@ -640,33 +733,111 @@
         });
       }
 
+      function copyToClipboard(text, okMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(okMsg)).catch(() => {
+            window.prompt('Скопируйте ссылку для мастера:', text);
+          });
+        } else {
+          window.prompt('Скопируйте ссылку для мастера:', text);
+        }
+      }
+
       function renderOwnerSection() {
         if (!state.isOwner) return;
 
+        mastersCountBadge.textContent = state.masters.length;
         ownerBadgeCount.textContent = state.allBookings.length;
         totalBookingsBadge.textContent = `${state.allBookings.length} зап.`;
 
+        // Список мастеров для управления
+        ownerMastersManageList.innerHTML = '';
+        if (state.masters.length === 0) {
+          ownerMastersManageList.innerHTML = `
+            <div class="text-xs text-stone-400 py-2 text-center">
+              Добавьте первого мастера ниже, чтобы начать выставлять окошки.
+            </div>
+          `;
+          ownerScheduleSection.classList.add('hidden');
+        } else {
+          ownerScheduleSection.classList.remove('hidden');
+          state.masters.forEach(m => {
+            const card = document.createElement('div');
+            card.className = 'p-3 rounded-xl bg-stone-50 border border-stone-200/80 space-y-2 text-xs';
+            const statusHtml = m.tg_connected
+              ? `<span class="text-emerald-600 font-medium">🟢 TG подключён${m.tg_username ? ` (@${escapeHtml(m.tg_username)})` : ''}</span>`
+              : `<span class="text-amber-600 font-medium">⚪ TG не подключён</span>`;
+
+            card.innerHTML = `
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="font-bold text-stone-900">${escapeHtml(m.name)}</div>
+                  ${m.bio ? `<div class="text-[11px] text-stone-500">${escapeHtml(m.bio)}</div>` : ''}
+                  <div class="text-[11px] mt-0.5">${statusHtml}</div>
+                </div>
+                <button type="button" data-action="delete" class="text-[11px] text-stone-400 hover:text-red-600 font-medium">Удалить</button>
+              </div>
+              ${m.invite_url ? `
+                <button type="button" data-action="invite" class="w-full py-1.5 px-2.5 rounded-lg bg-white border border-stone-200 hover:border-rose-300 text-stone-700 font-medium text-[11px] transition flex items-center justify-center gap-1.5">
+                  🔗 Скопировать ссылку для подключения Telegram мастера
+                </button>
+              ` : ''}
+            `;
+            card.querySelector('[data-action="delete"]').addEventListener('click', () => handleDeleteMaster(m.id));
+            const inviteBtn = card.querySelector('[data-action="invite"]');
+            if (inviteBtn) {
+              inviteBtn.addEventListener('click', () => {
+                copyToClipboard(
+                  m.invite_url,
+                  `Ссылка для ${m.name} скопирована! Отправьте её мастеру — пусть нажмёт «Старт» в боте.`
+                );
+              });
+            }
+            ownerMastersManageList.appendChild(card);
+          });
+        }
+
+        // Вкладки выбора мастера для расписания
+        ownerMasterTabs.innerHTML = '';
+        state.masters.forEach(m => {
+          const isSelected = m.id === state.selectedMasterId;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `flex-shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold border transition ${
+            isSelected
+              ? 'bg-stone-900 text-white border-stone-900 shadow-xs'
+              : 'bg-white text-stone-700 border-stone-200 hover:border-rose-300'
+          }`;
+          btn.textContent = m.name;
+          btn.addEventListener('click', () => {
+            state.selectedMasterId = m.id;
+            renderAll();
+          });
+          ownerMasterTabs.appendChild(btn);
+        });
+
+        // Сетка слотов для выбранного мастера и даты
         const dayObj = getDayObj(state.selectedDate);
         ownerSelectedDateTitle.textContent = `${dayObj.humanDate} (${dayObj.weekday})`;
 
-        const currentSlots = getSlotsForDate(state.selectedDate);
+        const currentSlots = getSlotsForMasterAndDate(state.selectedMasterId, state.selectedDate);
         ownerPresetSlotsGrid.innerHTML = '';
 
-        const allTimes = Array.from(new Set([...PRESET_TIMES, ...currentSlots.map(s => s.time)]))
+        const allTimes = Array.from(new Set([...PRESET_TIMES, ...currentSlots.map(s => s.time_str)]))
           .sort((a, b) => a.localeCompare(b));
 
         allTimes.forEach(timeStr => {
-          const existing = currentSlots.find(s => s.time === timeStr);
+          const existing = currentSlots.find(s => s.time_str === timeStr);
           const btn = document.createElement('button');
           btn.type = 'button';
 
-          if (existing && existing.booked) {
+          if (existing && existing.is_booked) {
             btn.className = 'py-2.5 px-2 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs font-semibold flex flex-col items-center justify-center';
             btn.innerHTML = `<span>${escapeHtml(timeStr)}</span><span class="text-[10px] text-amber-700">Занято</span>`;
             btn.addEventListener('click', () => {
               showToast('Слот занят клиентом. Отменить запись можно в списке ниже.');
             });
-          } else if (existing && !existing.booked) {
+          } else if (existing && !existing.is_booked) {
             btn.className = 'py-2.5 px-2 rounded-xl border border-emerald-500 bg-emerald-500 text-white text-xs font-semibold flex flex-col items-center justify-center transition';
             btn.innerHTML = `<span>${escapeHtml(timeStr)}</span><span class="text-[10px] text-emerald-100">Открыто ✓</span>`;
             btn.addEventListener('click', () => handleToggleSlot(timeStr));
@@ -678,6 +849,7 @@
           ownerPresetSlotsGrid.appendChild(btn);
         });
 
+        // Список всех записей
         ownerBookingsList.innerHTML = '';
         if (state.allBookings.length === 0) {
           ownerBookingsList.innerHTML = `
@@ -691,8 +863,11 @@
             card.className = 'p-3.5 rounded-2xl bg-stone-50 border border-stone-200/80 space-y-2 text-xs';
             card.innerHTML = `
               <div class="flex items-center justify-between gap-2">
-                <span class="font-bold text-stone-900 text-sm">🗓 ${escapeHtml(b.humanDate)} в ${escapeHtml(b.time)}</span>
-                <div class="flex items-center gap-3">
+                <div>
+                  <span class="font-bold text-stone-900 text-sm">🗓 ${escapeHtml(b.humanDate)} в ${escapeHtml(b.time)}</span>
+                  <span class="ml-1.5 inline-block px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-semibold">${escapeHtml(b.masterName)}</span>
+                </div>
+                <div class="flex items-center gap-3 flex-shrink-0">
                   ${b.clientTgId ? `<button type="button" data-action="ban" class="text-stone-400 hover:text-red-600 font-medium text-[11px]">🚫 В ЧС</button>` : ''}
                   <button type="button" data-action="cancel" class="text-red-500 hover:text-red-700 font-medium text-[11px]">Отменить</button>
                 </div>
@@ -713,7 +888,7 @@
           });
         }
 
-        // Рендер чёрного списка
+        // Чёрный список
         if (state.bannedUsers.length === 0) {
           ownerBannedSection.classList.add('hidden');
         } else {
@@ -736,36 +911,50 @@
         }
       }
 
-      async function handleBanUser(tgId, name, slotId) {
+      addMasterForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = newMasterName.value.trim();
+        const bio = newMasterBio.value.trim();
+        if (name.length < 2) {
+          showToast('Введите имя мастера');
+          return;
+        }
         try {
-          const { data } = await apiRequest('/api/owner/ban', 'POST', { tg_id: tgId, name });
+          const { data } = await apiRequest('/api/owner/masters/add', 'POST', { name, bio });
           if (!data.ok) {
-            showToast(data.error || 'Не удалось заблокировать');
+            showToast(data.error || 'Не удалось добавить мастера');
             return;
           }
-          await handleCancelBooking(slotId);
-          renderAll();
-          showToast('Клиент добавлен в чёрный список, запись отменена');
-        } catch (e) {
+          newMasterName.value = '';
+          newMasterBio.value = '';
+          if (data.master_id) {
+            state.selectedMasterId = data.master_id;
+            renderAll();
+          }
+          showToast(`Мастер «${name}» добавлен! Нажмите «Скопировать ссылку», чтобы подключить его Telegram.`);
+        } catch (err) {
           showToast('Ошибка соединения с сервером');
         }
-      }
+      });
 
-      async function handleUnbanUser(tgId) {
+      async function handleDeleteMaster(masterId) {
         try {
-          const { data } = await apiRequest('/api/owner/unban', 'POST', { tg_id: tgId });
-          if (data.ok) {
-            renderAll();
-            showToast('Пользователь разблокирован');
+          const { data } = await apiRequest('/api/owner/masters/delete', 'POST', { master_id: masterId });
+          if (!data.ok) {
+            showToast(data.error || 'Не удалось удалить мастера');
+            return;
           }
-        } catch (e) {
+          showToast('Мастер удалён');
+        } catch (err) {
           showToast('Ошибка соединения с сервером');
         }
       }
 
       async function handleToggleSlot(timeStr) {
+        if (!state.selectedMasterId) return;
         try {
           const { data } = await apiRequest('/api/owner/toggle', 'POST', {
+            master_id: state.selectedMasterId,
             date_iso: state.selectedDate,
             time_str: timeStr
           });
@@ -792,11 +981,34 @@
         }
       }
 
+      async function handleBanUser(tgId, name, slotId) {
+        try {
+          const { data } = await apiRequest('/api/owner/ban', 'POST', { tg_id: tgId, name });
+          if (!data.ok) {
+            showToast(data.error || 'Не удалось заблокировать');
+            return;
+          }
+          await handleCancelBooking(slotId);
+          showToast('Клиент добавлен в чёрный список, запись отменена');
+        } catch (e) {
+          showToast('Ошибка соединения с сервером');
+        }
+      }
+
+      async function handleUnbanUser(tgId) {
+        try {
+          const { data } = await apiRequest('/api/owner/unban', 'POST', { tg_id: tgId });
+          if (data.ok) showToast('Пользователь разблокирован');
+        } catch (e) {
+          showToast('Ошибка соединения с сервером');
+        }
+      }
+
       addCustomTimeBtn.addEventListener('click', async () => {
         const val = customTimeInput.value;
-        if (!val) return;
-        const slots = getSlotsForDate(state.selectedDate);
-        if (slots.some(s => s.time === val)) {
+        if (!val || !state.selectedMasterId) return;
+        const slots = getSlotsForMasterAndDate(state.selectedMasterId, state.selectedDate);
+        if (slots.some(s => s.time_str === val)) {
           showToast(`Время ${val} уже есть на этот день`);
           return;
         }
@@ -804,8 +1016,10 @@
       });
 
       fillStandardDayBtn.addEventListener('click', async () => {
+        if (!state.selectedMasterId) return;
         try {
           const { data } = await apiRequest('/api/owner/bulk', 'POST', {
+            master_id: state.selectedMasterId,
             date_iso: state.selectedDate,
             times: ['10:30', '12:00', '13:30', '15:00', '16:30', '18:00']
           });
@@ -816,8 +1030,10 @@
       });
 
       clearFreeSlotsBtn.addEventListener('click', async () => {
+        if (!state.selectedMasterId) return;
         try {
           const { data } = await apiRequest('/api/owner/clear', 'POST', {
+            master_id: state.selectedMasterId,
             date_iso: state.selectedDate
           });
           if (data.ok) showToast('Все свободные окошки на этот день удалены');
@@ -828,6 +1044,11 @@
 
       bookingForm.addEventListener('submit', async (e) => {
         e.preventDefault();
+        const master = getSelectedMaster();
+        if (!master) {
+          showToast('Сначала выберите мастера');
+          return;
+        }
         if (!state.selectedTime) {
           showToast('Сначала выберите свободное время выше');
           return;
@@ -847,6 +1068,7 @@
 
         try {
           const { data } = await apiRequest('/api/book', 'POST', {
+            master_id: master.id,
             date_iso: state.selectedDate,
             human_date: dayObj.humanDate,
             time_str: bookedTime,
@@ -860,9 +1082,10 @@
             return;
           }
 
-          modalSummaryText.textContent = `Ждём вас ${dayObj.humanDate} в ${bookedTime}. Мастер уже получил уведомление в Telegram.`;
+          modalSummaryText.textContent = `Мастер ${master.name} ждёт вас ${dayObj.humanDate} в ${bookedTime}. Уведомление уже отправлено в Telegram.`;
           modalWishesBox.innerHTML = `
-            <div><strong>Контакт:</strong> ${escapeHtml(name)} (${escapeHtml(phone)})</div>
+            <div><strong>Мастер:</strong> ${escapeHtml(master.name)}</div>
+            <div class="mt-1"><strong>Контакт:</strong> ${escapeHtml(name)} (${escapeHtml(phone)})</div>
             <div class="mt-1"><strong>Пожелания:</strong> ${wishes ? escapeHtml(wishes) : 'Не указаны'}</div>
           `;
           successModal.classList.remove('hidden');
@@ -882,6 +1105,7 @@
       });
 
       function renderAll() {
+        renderClientMasters();
         renderDateStrips();
         renderClientSlots();
         renderClientMyBookings();
@@ -912,8 +1136,7 @@
           state.isOwner = Boolean(data.is_owner);
           state.isBanned = Boolean(data.is_banned);
           state.maxBookings = Number(data.max_bookings || 1);
-          if (Array.isArray(data.banned_users)) state.bannedUsers = data.banned_users;
-          applyServerSlots(data.slots);
+          applyServerData(data);
 
           loadingScreen.classList.add('hidden');
           appContainer.classList.remove('hidden');
@@ -927,9 +1150,7 @@
         } catch (e) {
           loadingScreen.classList.add('hidden');
           document.getElementById('outsideTitle').textContent = 'Нет связи с сервером бота';
-          document.getElementById('outsideText').textContent = API_BASE
-            ? 'Не удалось подключиться к API-серверу. Проверьте, что bot.py и HTTPS-туннель запущены.'
-            : 'Не указан адрес API_PUBLIC_URL в bot.py. Пропишите HTTPS-ссылку туннеля (ngrok / cloudflared) в bot.py и перезапустите /start.';
+          document.getElementById('outsideText').textContent = 'Не удалось подключиться к серверу. Проверьте, что бот запущен.';
           outsideTgScreen.classList.remove('hidden');
         }
       }
