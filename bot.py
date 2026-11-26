@@ -200,6 +200,14 @@ def init_db():
             )
             """
         )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS settings (
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL
+            )
+            """
+        )
 
         table_exists = conn.execute(
             "SELECT name FROM sqlite_master WHERE type='table' AND name='slots'"
@@ -535,37 +543,61 @@ def clear_free_slots(master_id: int, date_iso: str):
     return {"ok": True}
 
 
-def copy_week_schedule(master_id: int) -> dict:
-    """Копирует график мастера с ближайших 7 дней на следующие 7 дней (+7 дней)."""
+DEFAULT_STANDARD_TIMES = ["10:30", "12:00", "13:30", "15:00", "16:30", "18:00"]
+
+
+def get_standard_times() -> list[str]:
+    with sqlite3.connect(DB_PATH) as conn:
+        row = conn.execute(
+            "SELECT value FROM settings WHERE key = 'standard_day_times'"
+        ).fetchone()
+        if row:
+            try:
+                parsed = json.loads(row[0])
+                if isinstance(parsed, list) and len(parsed) > 0:
+                    return sorted(set(str(t).strip() for t in parsed if len(str(t).strip()) == 5 and ":" in str(t)))
+            except Exception:
+                pass
+    return list(DEFAULT_STANDARD_TIMES)
+
+
+def set_standard_times(times: list[str]) -> dict:
+    clean = sorted(set(str(t).strip() for t in times if len(str(t).strip()) == 5 and ":" in str(t)))
+    if not clean:
+        return {"ok": False, "error": "Выберите хотя бы одно время для стандартного дня"}
+    with sqlite3.connect(DB_PATH) as conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO settings (key, value) VALUES ('standard_day_times', ?)",
+            (json.dumps(clean),),
+        )
+        conn.commit()
+    return {"ok": True, "standard_times": clean}
+
+
+def fill_week_schedule(master_id: int, start_date_iso: str = "") -> dict:
+    """Заполняет 7 дней начиная с start_date_iso (или с сегодня) слотами стандартного дня."""
     if not get_master_by_id(master_id):
         return {"ok": False, "error": "Мастер не найден"}
-    today = datetime.now().date()
-    start_iso = today.isoformat()
-    end_iso = (today + timedelta(days=6)).isoformat()
+    times = get_standard_times()
+    if not times:
+        return {"ok": False, "error": "Шаблон стандартного дня пуст"}
+
+    try:
+        start_date = datetime.strptime(start_date_iso, "%Y-%m-%d").date() if start_date_iso else datetime.now().date()
+    except ValueError:
+        start_date = datetime.now().date()
 
     added_count = 0
     with sqlite3.connect(DB_PATH) as conn:
-        rows = conn.execute(
-            """
-            SELECT date_iso, time_str FROM slots
-            WHERE master_id = ? AND date_iso >= ? AND date_iso <= ?
-            """,
-            (master_id, start_iso, end_iso),
-        ).fetchall()
-        if not rows:
-            return {
-                "ok": False,
-                "error": "На ближайшие 7 дней у этого мастера нет ни одного слота для копирования.",
-            }
-        for d_iso, t_str in rows:
-            src_date = datetime.strptime(d_iso, "%Y-%m-%d").date()
-            dst_iso = (src_date + timedelta(days=7)).isoformat()
-            cur = conn.execute(
-                "INSERT OR IGNORE INTO slots (master_id, date_iso, time_str, is_booked) VALUES (?, ?, ?, 0)",
-                (master_id, dst_iso, t_str),
-            )
-            if cur.rowcount > 0:
-                added_count += 1
+        for offset in range(7):
+            d_iso = (start_date + timedelta(days=offset)).isoformat()
+            for t_str in times:
+                cur = conn.execute(
+                    "INSERT OR IGNORE INTO slots (master_id, date_iso, time_str, is_booked) VALUES (?, ?, ?, 0)",
+                    (master_id, d_iso, t_str),
+                )
+                if cur.rowcount > 0:
+                    added_count += 1
         conn.commit()
     return {"ok": True, "added_count": added_count}
 
@@ -1097,6 +1129,7 @@ async def api_get_state(request: web.Request):
     }
     if is_owner:
         payload["banned_users"] = get_banned_users()
+        payload["standard_times"] = get_standard_times()
     return web.json_response(payload)
 
 
@@ -1166,7 +1199,7 @@ async def api_owner_bulk_slots(request: web.Request):
     data = await request.json()
     master_id = data.get("master_id")
     date_iso = str(data.get("date_iso", "")).strip()
-    times = data.get("times", ["10:30", "12:00", "13:30", "15:00", "16:30", "18:00"])
+    times = data.get("times") or get_standard_times()
     if not str(master_id).isdigit() or not date_iso:
         return web.json_response({"ok": False, "error": "Не указаны мастер или дата"}, status=400)
 
@@ -1191,19 +1224,31 @@ async def api_owner_clear_slots(request: web.Request):
     return web.json_response({"ok": True, "slots": slots})
 
 
-async def api_owner_copy_week(request: web.Request):
+async def api_owner_fill_week(request: web.Request):
     user = get_request_user(request)
     if not user or int(user["id"]) != OWNER_TG_ID:
         return web.json_response({"ok": False, "error": "Доступ только для владельца"}, status=403)
 
     data = await request.json()
     master_id = data.get("master_id")
+    start_date_iso = str(data.get("start_date_iso", "")).strip()
     if not str(master_id).isdigit():
         return web.json_response({"ok": False, "error": "Не указан мастер"}, status=400)
 
-    res = copy_week_schedule(int(master_id))
+    res = fill_week_schedule(int(master_id), start_date_iso)
     slots = serialize_slots_for_user(get_all_slots(), OWNER_TG_ID, True)
     return web.json_response({**res, "slots": slots})
+
+
+async def api_owner_set_standard_times(request: web.Request):
+    user = get_request_user(request)
+    if not user or int(user["id"]) != OWNER_TG_ID:
+        return web.json_response({"ok": False, "error": "Доступ только для владельца"}, status=403)
+
+    data = await request.json()
+    times = data.get("times", [])
+    res = set_standard_times(times)
+    return web.json_response(res)
 
 
 async def api_owner_ban_user(request: web.Request):
@@ -1391,7 +1436,9 @@ async def main():
     app.router.add_post("/api/owner/toggle", api_owner_toggle_slot)
     app.router.add_post("/api/owner/bulk", api_owner_bulk_slots)
     app.router.add_post("/api/owner/clear", api_owner_clear_slots)
-    app.router.add_post("/api/owner/copy_week", api_owner_copy_week)
+    app.router.add_post("/api/owner/fill_week", api_owner_fill_week)
+    app.router.add_post("/api/owner/copy_week", api_owner_fill_week)
+    app.router.add_post("/api/owner/settings/standard_times", api_owner_set_standard_times)
     app.router.add_post("/api/owner/ban", api_owner_ban_user)
     app.router.add_post("/api/owner/unban", api_owner_unban_user)
     app.router.add_post("/api/book", api_book_slot)

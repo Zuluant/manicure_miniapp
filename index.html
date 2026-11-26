@@ -183,28 +183,33 @@
     <!-- =============================================================== -->
     <main id="ownerView" class="hidden px-4 space-y-5">
 
-      <!-- Блок 1: Управление мастерами -->
-      <section class="bg-white rounded-2xl p-4 border border-stone-200/80 shadow-xs space-y-3">
-        <div class="flex items-center justify-between">
-          <h2 class="text-sm font-bold text-stone-900">👩‍🎨 Мастера студии</h2>
-          <span id="mastersCountBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-stone-100 text-stone-600">0</span>
-        </div>
-
-        <div id="ownerMastersManageList" class="space-y-2"></div>
-
-        <!-- Форма добавления мастера -->
-        <form id="addMasterForm" class="pt-2.5 border-t border-stone-100 space-y-2">
-          <div class="grid grid-cols-2 gap-2">
-            <input id="newMasterName" type="text" required maxlength="40" placeholder="Имя мастера *"
-              class="px-3 py-2 rounded-xl border border-stone-200 bg-stone-50 text-xs focus:outline-none focus:border-rose-400 focus:bg-white" />
-            <input id="newMasterBio" type="text" maxlength="100" placeholder="Специализация (опц.)"
-              class="px-3 py-2 rounded-xl border border-stone-200 bg-stone-50 text-xs focus:outline-none focus:border-rose-400 focus:bg-white" />
+      <!-- Блок 1: Сворачиваемое меню управления мастерами -->
+      <section class="bg-white rounded-2xl border border-stone-200/80 shadow-xs overflow-hidden">
+        <button id="toggleMastersPanelBtn" type="button" class="w-full p-4 flex items-center justify-between text-left hover:bg-stone-50/70 transition">
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-bold text-stone-900">👩‍🎨 Мастера студии</span>
+            <span id="mastersCountBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-stone-100 text-stone-600">0</span>
           </div>
-          <button type="submit"
-            class="w-full py-2 rounded-xl bg-stone-900 text-white text-xs font-semibold hover:bg-stone-800 transition">
-            + Добавить мастера
-          </button>
-        </form>
+          <span id="mastersChevron" class="text-xs font-semibold text-rose-500">Управление ▼</span>
+        </button>
+
+        <div id="ownerMastersCollapsible" class="hidden px-4 pb-4 pt-1 border-t border-stone-100 space-y-3">
+          <div id="ownerMastersManageList" class="space-y-2"></div>
+
+          <!-- Форма добавления мастера -->
+          <form id="addMasterForm" class="pt-2.5 border-t border-stone-100 space-y-2">
+            <div class="grid grid-cols-2 gap-2">
+              <input id="newMasterName" type="text" required maxlength="40" placeholder="Имя мастера *"
+                class="px-3 py-2 rounded-xl border border-stone-200 bg-stone-50 text-xs focus:outline-none focus:border-rose-400 focus:bg-white" />
+              <input id="newMasterBio" type="text" maxlength="100" placeholder="Специализация (опц.)"
+                class="px-3 py-2 rounded-xl border border-stone-200 bg-stone-50 text-xs focus:outline-none focus:border-rose-400 focus:bg-white" />
+            </div>
+            <button type="submit"
+              class="w-full py-2 rounded-xl bg-stone-900 text-white text-xs font-semibold hover:bg-stone-800 transition">
+              + Добавить мастера
+            </button>
+          </form>
+        </div>
       </section>
 
       <!-- Блок 2: Расписание выбранного мастера -->
@@ -252,10 +257,37 @@
               🗑 Убрать свободные
             </button>
           </div>
-          <button id="copyWeekBtn" type="button"
-            class="w-full py-2.5 px-3 rounded-xl bg-amber-50 text-amber-800 border border-amber-200/80 text-xs font-semibold hover:bg-amber-100 transition">
-            📅 Скопировать график на следующую неделю (+7 дней)
-          </button>
+          <div class="flex items-center gap-2">
+            <button id="copyWeekBtn" type="button"
+              class="flex-1 py-2.5 px-3 rounded-xl bg-amber-50 text-amber-800 border border-amber-200/80 text-xs font-semibold hover:bg-amber-100 transition">
+              📅 Заполнить на 7 дней (Стандарт)
+            </button>
+            <button id="toggleStdSettingsBtn" type="button" title="Настроить стандартный день"
+              class="py-2.5 px-3 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-semibold transition">
+              ⚙️ Настроить
+            </button>
+          </div>
+
+          <!-- Панель настройки шаблона «Стандартный день» -->
+          <div id="stdSettingsPanel" class="hidden mt-2 p-3.5 rounded-xl bg-stone-50 border border-stone-200 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-stone-800">⚙️ Часы для «Стандартного дня»</span>
+              <button id="closeStdSettingsBtn" type="button" class="text-[11px] text-stone-400 hover:text-stone-700">Закрыть</button>
+            </div>
+            <div id="stdTimesGrid" class="grid grid-cols-4 gap-1.5"></div>
+            <div class="flex items-center gap-2">
+              <input id="stdCustomTimeInput" type="time" value="11:30"
+                class="flex-1 px-2.5 py-1.5 rounded-lg border border-stone-200 bg-white text-xs font-medium" />
+              <button id="addStdCustomTimeBtn" type="button"
+                class="px-3 py-1.5 rounded-lg bg-stone-200 hover:bg-stone-300 text-stone-800 text-xs font-semibold transition">
+                + Время
+              </button>
+            </div>
+            <button id="saveStdTimesBtn" type="button"
+              class="w-full py-2 rounded-xl bg-stone-900 text-white text-xs font-semibold hover:bg-stone-800 transition">
+              💾 Сохранить шаблон
+            </button>
+          </div>
         </div>
       </section>
 
@@ -359,7 +391,10 @@
         allBookings: [],
         myBookings: [],
         bannedUsers: [],
-        designPhotoBase64: null
+        designPhotoBase64: null,
+        standardTimes: ['10:30', '12:00', '13:30', '15:00', '16:30', '18:00'],
+        draftStandardTimes: ['10:30', '12:00', '13:30', '15:00', '16:30', '18:00'],
+        mastersPanelOpen: false
       };
 
       // DOM элементы
@@ -410,6 +445,16 @@
       const fillStandardDayBtn = document.getElementById('fillStandardDayBtn');
       const clearFreeSlotsBtn = document.getElementById('clearFreeSlotsBtn');
       const copyWeekBtn = document.getElementById('copyWeekBtn');
+      const toggleMastersPanelBtn = document.getElementById('toggleMastersPanelBtn');
+      const ownerMastersCollapsible = document.getElementById('ownerMastersCollapsible');
+      const mastersChevron = document.getElementById('mastersChevron');
+      const toggleStdSettingsBtn = document.getElementById('toggleStdSettingsBtn');
+      const closeStdSettingsBtn = document.getElementById('closeStdSettingsBtn');
+      const stdSettingsPanel = document.getElementById('stdSettingsPanel');
+      const stdTimesGrid = document.getElementById('stdTimesGrid');
+      const stdCustomTimeInput = document.getElementById('stdCustomTimeInput');
+      const addStdCustomTimeBtn = document.getElementById('addStdCustomTimeBtn');
+      const saveStdTimesBtn = document.getElementById('saveStdTimesBtn');
       const designPhotoInput = document.getElementById('designPhotoInput');
       const clearPhotoBtn = document.getElementById('clearPhotoBtn');
       const photoPreviewWrap = document.getElementById('photoPreviewWrap');
@@ -477,6 +522,10 @@
         }
         if (Array.isArray(data.banned_users)) {
           state.bannedUsers = data.banned_users;
+        }
+        if (Array.isArray(data.standard_times) && data.standard_times.length > 0) {
+          state.standardTimes = data.standard_times.slice().sort((a, b) => a.localeCompare(b));
+          state.draftStandardTimes = state.standardTimes.slice();
         }
         if (Array.isArray(data.slots)) {
           state.rawSlots = data.slots;
@@ -786,6 +835,12 @@
         ownerBadgeCount.textContent = state.allBookings.length;
         totalBookingsBadge.textContent = `${state.allBookings.length} зап.`;
 
+        if (state.masters.length === 0) {
+          state.mastersPanelOpen = true;
+        }
+        ownerMastersCollapsible.classList.toggle('hidden', !state.mastersPanelOpen);
+        mastersChevron.textContent = state.mastersPanelOpen ? 'Скрыть ▲' : 'Управление ▼';
+
         // Список мастеров для управления
         ownerMastersManageList.innerHTML = '';
         if (state.masters.length === 0) {
@@ -1052,15 +1107,93 @@
         await handleToggleSlot(val);
       });
 
+      toggleMastersPanelBtn.addEventListener('click', () => {
+        state.mastersPanelOpen = !state.mastersPanelOpen;
+        ownerMastersCollapsible.classList.toggle('hidden', !state.mastersPanelOpen);
+        mastersChevron.textContent = state.mastersPanelOpen ? 'Скрыть ▲' : 'Управление ▼';
+      });
+
+      function renderStdTimesGrid() {
+        stdTimesGrid.innerHTML = '';
+        const allChoices = Array.from(new Set([...PRESET_TIMES, ...state.draftStandardTimes]))
+          .sort((a, b) => a.localeCompare(b));
+        allChoices.forEach(t => {
+          const active = state.draftStandardTimes.includes(t);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `py-1.5 px-1 rounded-lg border text-xs font-semibold transition ${
+            active
+              ? 'bg-emerald-500 text-white border-emerald-500'
+              : 'bg-white text-stone-500 border-stone-200 hover:bg-stone-100'
+          }`;
+          btn.textContent = t;
+          btn.addEventListener('click', () => {
+            if (active) {
+              state.draftStandardTimes = state.draftStandardTimes.filter(x => x !== t);
+            } else {
+              state.draftStandardTimes.push(t);
+              state.draftStandardTimes.sort((a, b) => a.localeCompare(b));
+            }
+            renderStdTimesGrid();
+          });
+          stdTimesGrid.appendChild(btn);
+        });
+      }
+
+      toggleStdSettingsBtn.addEventListener('click', () => {
+        const willOpen = stdSettingsPanel.classList.contains('hidden');
+        if (willOpen) {
+          state.draftStandardTimes = state.standardTimes.slice();
+          renderStdTimesGrid();
+          stdSettingsPanel.classList.remove('hidden');
+        } else {
+          stdSettingsPanel.classList.add('hidden');
+        }
+      });
+
+      closeStdSettingsBtn.addEventListener('click', () => {
+        stdSettingsPanel.classList.add('hidden');
+      });
+
+      addStdCustomTimeBtn.addEventListener('click', () => {
+        const val = stdCustomTimeInput.value;
+        if (!val) return;
+        if (!state.draftStandardTimes.includes(val)) {
+          state.draftStandardTimes.push(val);
+          state.draftStandardTimes.sort((a, b) => a.localeCompare(b));
+          renderStdTimesGrid();
+        }
+      });
+
+      saveStdTimesBtn.addEventListener('click', async () => {
+        if (state.draftStandardTimes.length === 0) {
+          showToast('Выберите хотя бы одно время');
+          return;
+        }
+        try {
+          const { data } = await apiRequest('/api/owner/settings/standard_times', 'POST', {
+            times: state.draftStandardTimes
+          });
+          if (!data.ok) {
+            showToast(data.error || 'Не удалось сохранить шаблон');
+            return;
+          }
+          stdSettingsPanel.classList.add('hidden');
+          showToast(`Шаблон сохранён (${state.standardTimes.length} слотов в день)`);
+        } catch (e) {
+          showToast('Ошибка соединения с сервером');
+        }
+      });
+
       fillStandardDayBtn.addEventListener('click', async () => {
         if (!state.selectedMasterId) return;
         try {
           const { data } = await apiRequest('/api/owner/bulk', 'POST', {
             master_id: state.selectedMasterId,
             date_iso: state.selectedDate,
-            times: ['10:30', '12:00', '13:30', '15:00', '16:30', '18:00']
+            times: state.standardTimes
           });
-          if (data.ok) showToast('Открыты стандартные часы с 10:30 до 18:00');
+          if (data.ok) showToast(`Открыт стандартный день (${state.standardTimes.length} слотов)`);
         } catch (e) {
           showToast('Ошибка соединения с сервером');
         }
@@ -1082,16 +1215,17 @@
       copyWeekBtn.addEventListener('click', async () => {
         if (!state.selectedMasterId) return;
         try {
-          const { data } = await apiRequest('/api/owner/copy_week', 'POST', {
-            master_id: state.selectedMasterId
+          const { data } = await apiRequest('/api/owner/fill_week', 'POST', {
+            master_id: state.selectedMasterId,
+            start_date_iso: state.selectedDate
           });
           if (!data.ok) {
-            showToast(data.error || 'Не удалось скопировать график');
+            showToast(data.error || 'Не удалось заполнить неделю');
             return;
           }
           showToast(data.added_count > 0
-            ? `Скопировано окошек на следующую неделю: ${data.added_count}`
-            : 'Все окошки на следующую неделю уже открыты');
+            ? `Заполнено на 7 дней вперёд (добавлено окошек: ${data.added_count})`
+            : 'Все стандартные окошки на эти 7 дней уже открыты');
         } catch (e) {
           showToast('Ошибка соединения с сервером');
         }
