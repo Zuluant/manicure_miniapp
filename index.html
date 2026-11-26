@@ -639,7 +639,6 @@
         }
         state.masters.forEach(m => {
           const isSelected = m.id === state.selectedMasterId;
-          const freeCnt = getFreeSlotsCountForMaster(m.id);
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = `flex-shrink-0 min-w-[140px] max-w-[185px] text-left p-3 rounded-2xl border transition-all ${
@@ -653,11 +652,6 @@
               ${m.is_self ? `<span class="text-[9px] px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">Это вы</span>` : ''}
             </div>
             <div class="text-[11px] truncate mt-0.5 ${isSelected ? 'text-stone-300' : 'text-stone-400'}">${escapeHtml(m.bio || 'Мастер маникюра')}</div>
-            <div class="text-[10px] font-medium mt-1.5 ${
-              freeCnt > 0
-                ? (isSelected ? 'text-rose-300' : 'text-emerald-600')
-                : 'text-stone-400'
-            }">${freeCnt > 0 ? `Свободно окошек: ${freeCnt}` : 'Нет свободных мест'}</div>
           `;
           btn.addEventListener('click', () => {
             state.selectedMasterId = m.id;
