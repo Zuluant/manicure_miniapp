@@ -1,4 +1,5 @@
 import asyncio
+import base64
 import hashlib
 import hmac
 import json
@@ -8,13 +9,18 @@ import secrets
 import sqlite3
 import time
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timedelta
 from urllib.parse import parse_qsl, urlencode
 
 from aiohttp import web
-from aiogram import Bot, Dispatcher, types
+from aiogram import Bot, Dispatcher, F, types
 from aiogram.filters import CommandStart
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
+from aiogram.types import (
+    BufferedInputFile,
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    WebAppInfo,
+)
 
 # =====================================================================
 # НАСТРОЙКИ БОТА И ЗАЩИТЫ
@@ -35,10 +41,11 @@ WEBAPP_PUBLIC_URL = os.getenv("WEBAPP_PUBLIC_URL", _default_webapp_url)
 API_PUBLIC_URL = os.getenv("API_PUBLIC_URL", "").strip().rstrip("/")
 
 # Параметры защиты от спама и злоупотреблений
-MAX_ACTIVE_BOOKINGS_PER_USER = int(os.getenv("MAX_ACTIVE_BOOKINGS_PER_USER", "1"))  # 1 активная запись на человека в целом
-ACTION_COOLDOWN_SECONDS = int(os.getenv("ACTION_COOLDOWN_SECONDS", "15"))           # Пауза между записью/отменой (сек)
-MAX_ACTIONS_PER_HOUR = int(os.getenv("MAX_ACTIONS_PER_HOUR", "5"))                  # Макс. записей/отмен в час на клиента
-INIT_DATA_MAX_AGE_SECONDS = int(os.getenv("INIT_DATA_MAX_AGE_SECONDS", "86400"))    # Срок жизни подписи Telegram (24ч)
+MAX_ACTIVE_BOOKINGS_PER_USER = int(os.getenv("MAX_ACTIVE_BOOKINGS_PER_USER", "1"))
+ACTION_COOLDOWN_SECONDS = int(os.getenv("ACTION_COOLDOWN_SECONDS", "15"))
+MAX_ACTIONS_PER_HOUR = int(os.getenv("MAX_ACTIONS_PER_HOUR", "5"))
+INIT_DATA_MAX_AGE_SECONDS = int(os.getenv("INIT_DATA_MAX_AGE_SECONDS", "86400"))
+MAX_PHOTO_BYTES = 3 * 1024 * 1024  # 3 МБ после сжатия на клиенте
 
 PORT = int(os.getenv("PORT", "8080"))
 _default_db_path = (
@@ -194,7 +201,6 @@ def init_db():
             """
         )
 
-        # Проверяем, существует ли таблица slots и есть ли в ней колонка master_id
         table_exists = conn.execute(
             "SELECT name FROM sqlite_master WHERE type='table' AND name='slots'"
         ).fetchone()
@@ -214,6 +220,9 @@ def init_db():
                     client_tg_id INTEGER,
                     client_username TEXT,
                     created_at TEXT,
+                    reminded_24h INTEGER DEFAULT 0,
+                    reminded_2h INTEGER DEFAULT 0,
+                    confirmed INTEGER DEFAULT 0,
                     UNIQUE(master_id, date_iso, time_str)
                 )
                 """
@@ -221,8 +230,7 @@ def init_db():
         else:
             cols = [r[1] for r in conn.execute("PRAGMA table_info(slots)").fetchall()]
             if "master_id" not in cols:
-                logger.info("Миграция базы данных: добавляем поддержку нескольких мастеров...")
-                # Создаём дефолтного мастера, если список мастеров пуст
+                logger.info("Миграция БД: добавляем поддержку мастеров...")
                 m_row = conn.execute("SELECT id FROM masters LIMIT 1").fetchone()
                 if not m_row:
                     now_str = datetime.now().strftime("%d.%m.%Y %H:%M")
@@ -248,6 +256,9 @@ def init_db():
                         client_tg_id INTEGER,
                         client_username TEXT,
                         created_at TEXT,
+                        reminded_24h INTEGER DEFAULT 0,
+                        reminded_2h INTEGER DEFAULT 0,
+                        confirmed INTEGER DEFAULT 0,
                         UNIQUE(master_id, date_iso, time_str)
                     )
                     """
@@ -269,7 +280,15 @@ def init_db():
                 )
                 conn.execute("DROP TABLE slots")
                 conn.execute("ALTER TABLE slots_new RENAME TO slots")
-                logger.info("Миграция базы данных завершена успешно.")
+            else:
+                # Безопасно добавляем новые колонки напоминаний и подтверждения
+                for col_name, col_def in [
+                    ("reminded_24h", "INTEGER DEFAULT 0"),
+                    ("reminded_2h", "INTEGER DEFAULT 0"),
+                    ("confirmed", "INTEGER DEFAULT 0"),
+                ]:
+                    if col_name not in cols:
+                        conn.execute(f"ALTER TABLE slots ADD COLUMN {col_name} {col_def}")
 
         conn.commit()
 
@@ -320,7 +339,7 @@ def unban_user(tg_id: int):
 # =====================================================================
 # РАБОТА С МАСТЕРАМИ
 # =====================================================================
-def get_all_masters(is_owner: bool = False) -> list[dict]:
+def get_all_masters(is_owner: bool = False, current_user_id: int = 0) -> list[dict]:
     with sqlite3.connect(DB_PATH) as conn:
         conn.row_factory = sqlite3.Row
         rows = conn.execute(
@@ -329,6 +348,7 @@ def get_all_masters(is_owner: bool = False) -> list[dict]:
         result = []
         for r in rows:
             d = dict(r)
+            is_self = bool(d["tg_id"]) and int(d["tg_id"]) == int(current_user_id)
             if is_owner:
                 invite_url = (
                     f"https://t.me/{BOT_USERNAME}?start=master_{d['invite_token']}"
@@ -340,6 +360,7 @@ def get_all_masters(is_owner: bool = False) -> list[dict]:
                         "id": d["id"],
                         "name": d["name"],
                         "bio": d["bio"] or "",
+                        "is_self": is_self,
                         "tg_connected": bool(d["tg_id"]),
                         "tg_username": d["tg_username"] or "",
                         "invite_url": invite_url,
@@ -351,6 +372,7 @@ def get_all_masters(is_owner: bool = False) -> list[dict]:
                         "id": d["id"],
                         "name": d["name"],
                         "bio": d["bio"] or "",
+                        "is_self": is_self,
                     }
                 )
         return result
@@ -513,6 +535,41 @@ def clear_free_slots(master_id: int, date_iso: str):
     return {"ok": True}
 
 
+def copy_week_schedule(master_id: int) -> dict:
+    """Копирует график мастера с ближайших 7 дней на следующие 7 дней (+7 дней)."""
+    if not get_master_by_id(master_id):
+        return {"ok": False, "error": "Мастер не найден"}
+    today = datetime.now().date()
+    start_iso = today.isoformat()
+    end_iso = (today + timedelta(days=6)).isoformat()
+
+    added_count = 0
+    with sqlite3.connect(DB_PATH) as conn:
+        rows = conn.execute(
+            """
+            SELECT date_iso, time_str FROM slots
+            WHERE master_id = ? AND date_iso >= ? AND date_iso <= ?
+            """,
+            (master_id, start_iso, end_iso),
+        ).fetchall()
+        if not rows:
+            return {
+                "ok": False,
+                "error": "На ближайшие 7 дней у этого мастера нет ни одного слота для копирования.",
+            }
+        for d_iso, t_str in rows:
+            src_date = datetime.strptime(d_iso, "%Y-%m-%d").date()
+            dst_iso = (src_date + timedelta(days=7)).isoformat()
+            cur = conn.execute(
+                "INSERT OR IGNORE INTO slots (master_id, date_iso, time_str, is_booked) VALUES (?, ?, ?, 0)",
+                (master_id, dst_iso, t_str),
+            )
+            if cur.rowcount > 0:
+                added_count += 1
+        conn.commit()
+    return {"ok": True, "added_count": added_count}
+
+
 def book_slot(
     master_id: int,
     date_iso: str,
@@ -526,6 +583,13 @@ def book_slot(
     master = get_master_by_id(master_id)
     if not master:
         return {"ok": False, "error": "Выбранный мастер недоступен"}
+
+    # Запрещаем мастеру записываться к самому себе (к другим мастерам можно)
+    if master.get("tg_id") and int(master["tg_id"]) == int(client_tg_id):
+        return {
+            "ok": False,
+            "error": "Вы не можете записаться к самому себе. Выберите другого мастера.",
+        }
 
     if is_user_banned(client_tg_id):
         return {"ok": False, "error": "Запись для вашего аккаунта ограничена мастером."}
@@ -541,7 +605,6 @@ def book_slot(
         conn.row_factory = sqlite3.Row
         conn.execute("BEGIN IMMEDIATE")
 
-        # 1 активная запись на человека В ЦЕЛОМ по всей студии (владелец не ограничен)
         if client_tg_id != OWNER_TG_ID:
             active_rows = conn.execute(
                 """
@@ -567,8 +630,17 @@ def book_slot(
                     ),
                 }
 
+        slot_row = conn.execute(
+            "SELECT id FROM slots WHERE master_id = ? AND date_iso = ? AND time_str = ? AND is_booked = 0",
+            (master_id, date_iso, time_str),
+        ).fetchone()
+        if not slot_row:
+            conn.rollback()
+            return {"ok": False, "error": "К сожалению, это время уже заняли или оно недоступно."}
+
+        slot_id = slot_row["id"]
         now_str = now_dt.strftime("%d.%m.%Y %H:%M")
-        cur = conn.execute(
+        conn.execute(
             """
             UPDATE slots
             SET is_booked = 1,
@@ -577,20 +649,19 @@ def book_slot(
                 client_wishes = ?,
                 client_tg_id = ?,
                 client_username = ?,
-                created_at = ?
-            WHERE master_id = ? AND date_iso = ? AND time_str = ? AND is_booked = 0
+                created_at = ?,
+                reminded_24h = 0,
+                reminded_2h = 0,
+                confirmed = 0
+            WHERE id = ?
             """,
-            (name, phone, wishes, client_tg_id, client_username, now_str, master_id, date_iso, time_str),
+            (name, phone, wishes, client_tg_id, client_username, now_str, slot_id),
         )
-        if cur.rowcount == 0:
-            conn.rollback()
-            return {"ok": False, "error": "К сожалению, это время уже заняли или оно недоступно."}
-
         conn.commit()
-        return {"ok": True, "master": master}
+        return {"ok": True, "master": master, "slot_id": slot_id}
 
 
-def cancel_booking(slot_id: int, requester_id: int, is_owner: bool):
+def cancel_booking(slot_id: int, requester_id: int, is_owner: bool, allow_assigned_master: bool = False):
     with sqlite3.connect(DB_PATH) as conn:
         conn.row_factory = sqlite3.Row
         row = conn.execute(
@@ -603,9 +674,12 @@ def cancel_booking(slot_id: int, requester_id: int, is_owner: bool):
             (slot_id,),
         ).fetchone()
         if not row or not row["is_booked"]:
-            return {"ok": False, "error": "Запись не найдена"}
+            return {"ok": False, "error": "Запись уже отменена или не найдена"}
 
-        if not is_owner and row["client_tg_id"] != requester_id:
+        is_assigned_master = bool(row["master_tg_id"]) and int(row["master_tg_id"]) == int(requester_id)
+        is_client = bool(row["client_tg_id"]) and int(row["client_tg_id"]) == int(requester_id)
+
+        if not (is_owner or is_client or (allow_assigned_master and is_assigned_master)):
             return {"ok": False, "error": "Нет прав для отмены этой записи"}
 
         info = dict(row)
@@ -618,13 +692,40 @@ def cancel_booking(slot_id: int, requester_id: int, is_owner: bool):
                 client_wishes = NULL,
                 client_tg_id = NULL,
                 client_username = NULL,
-                created_at = NULL
+                created_at = NULL,
+                reminded_24h = 0,
+                reminded_2h = 0,
+                confirmed = 0
             WHERE id = ?
             """,
             (slot_id,),
         )
         conn.commit()
         return {"ok": True, "info": info}
+
+
+def confirm_booking_by_client(slot_id: int, client_tg_id: int) -> dict:
+    with sqlite3.connect(DB_PATH) as conn:
+        conn.row_factory = sqlite3.Row
+        row = conn.execute(
+            """
+            SELECT s.*, m.name AS master_name, m.tg_id AS master_tg_id
+            FROM slots s
+            JOIN masters m ON m.id = s.master_id
+            WHERE s.id = ? AND s.is_booked = 1
+            """,
+            (slot_id,),
+        ).fetchone()
+        if not row:
+            return {"ok": False, "error": "Запись уже отменена или не найдена."}
+        if int(row["client_tg_id"] or 0) != int(client_tg_id):
+            return {"ok": False, "error": "Это не ваша запись."}
+        if row["confirmed"]:
+            return {"ok": True, "already": True, "info": dict(row)}
+
+        conn.execute("UPDATE slots SET confirmed = 1 WHERE id = ?", (slot_id,))
+        conn.commit()
+        return {"ok": True, "already": False, "info": dict(row)}
 
 
 def escape_html(text: str) -> str:
@@ -636,15 +737,175 @@ def escape_html(text: str) -> str:
     )
 
 
+def build_staff_booking_kb(slot_id: int, client_tg_id: int, client_username: str) -> InlineKeyboardMarkup:
+    contact_url = f"https://t.me/{client_username}" if client_username else f"tg://user?id={client_tg_id}"
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(text="💬 Написать клиенту", url=contact_url),
+                InlineKeyboardButton(text="❌ Отменить запись", callback_data=f"staff_cancel_{slot_id}"),
+            ]
+        ]
+    )
+
+
+def decode_design_photo(data_url: str) -> bytes | None:
+    if not data_url or not isinstance(data_url, str):
+        return None
+    if "," in data_url:
+        _, b64_part = data_url.split(",", 1)
+    else:
+        b64_part = data_url
+    try:
+        raw = base64.b64decode(b64_part, validate=True)
+    except Exception:
+        return None
+    if len(raw) == 0 or len(raw) > MAX_PHOTO_BYTES:
+        return None
+    return raw
+
+
+async def notify_cancellation(info: dict, cancelled_by_label: str, notify_client: bool = False):
+    cancel_msg = (
+        f"⚠️ <b>Запись отменена ({cancelled_by_label})</b>\n\n"
+        f"👩‍🎨 <b>Мастер:</b> {escape_html(info['master_name'])}\n"
+        f"📅 <b>Дата:</b> {escape_html(info['date_iso'])} в {escape_html(info['time_str'])}\n"
+        f"👤 <b>Клиент:</b> {escape_html(info['client_name'])} ({escape_html(info['client_phone'])})\n"
+        f"<i>Окошко снова открыто для записи.</i>"
+    )
+    try:
+        await bot.send_message(chat_id=OWNER_TG_ID, text=cancel_msg, parse_mode="HTML")
+    except Exception as e:
+        logger.error("Ошибка отправки отмены владельцу: %s", e)
+
+    master_tg_id = info.get("master_tg_id")
+    if master_tg_id and int(master_tg_id) != OWNER_TG_ID:
+        try:
+            await bot.send_message(chat_id=int(master_tg_id), text=cancel_msg, parse_mode="HTML")
+        except Exception as e:
+            logger.error("Ошибка отправки отмены мастеру: %s", e)
+
+    if notify_client and info.get("client_tg_id") and int(info["client_tg_id"]) != OWNER_TG_ID:
+        try:
+            await bot.send_message(
+                chat_id=int(info["client_tg_id"]),
+                text=(
+                    f"⚠️ <b>Ваша запись к мастеру {escape_html(info['master_name'])} "
+                    f"на {escape_html(info['date_iso'])} в {escape_html(info['time_str'])} отменена.</b>\n"
+                    f"Вы можете выбрать другое свободное время в приложении."
+                ),
+                parse_mode="HTML",
+            )
+        except Exception as e:
+            logger.warning("Не удалось уведомить клиента об отмене: %s", e)
+
+
 # =====================================================================
-# КОМАНДЫ TELEGRAM БОТА (Включая авто-привязку мастеров по ссылке!)
+# ФОНОВЫЕ АВТОНАПОМИНАНИЯ (ЗА 24 ЧАСА И ЗА 2 ЧАСА)
+# =====================================================================
+async def reminder_worker():
+    logger.info("Фоновая служба автонапоминаний запущена (проверка каждую минуту).")
+    while True:
+        try:
+            now = datetime.now()
+            today_iso = now.date().isoformat()
+            with sqlite3.connect(DB_PATH) as conn:
+                conn.row_factory = sqlite3.Row
+                rows = conn.execute(
+                    """
+                    SELECT s.*, m.name AS master_name
+                    FROM slots s
+                    JOIN masters m ON m.id = s.master_id
+                    WHERE s.is_booked = 1
+                      AND s.client_tg_id IS NOT NULL
+                      AND s.date_iso >= ?
+                      AND (s.reminded_24h = 0 OR s.reminded_2h = 0)
+                    """,
+                    (today_iso,),
+                ).fetchall()
+
+            for row in rows:
+                try:
+                    slot_dt = datetime.strptime(f"{row['date_iso']} {row['time_str']}", "%Y-%m-%d %H:%M")
+                except ValueError:
+                    continue
+
+                diff_sec = (slot_dt - now).total_seconds()
+                if diff_sec <= 0:
+                    continue
+
+                slot_id = row["id"]
+                client_id = int(row["client_tg_id"])
+                confirmed = bool(row["confirmed"])
+
+                # Напоминание за 2 часа (когда осталось от 5 мин до 2 часов)
+                if diff_sec <= 2 * 3600 and not row["reminded_2h"]:
+                    buttons = []
+                    if not confirmed:
+                        buttons.append(InlineKeyboardButton(text="✅ Приду", callback_data=f"confirm_{slot_id}"))
+                    buttons.append(InlineKeyboardButton(text="❌ Отменить", callback_data=f"client_cancel_{slot_id}"))
+                    kb = InlineKeyboardMarkup(inline_keyboard=[buttons])
+
+                    status_line = "\n✅ <i>Вы уже подтвердили этот визит.</i>" if confirmed else "\nПожалуйста, подтвердите, что всё в силе:"
+                    try:
+                        await bot.send_message(
+                            chat_id=client_id,
+                            text=(
+                                f"⏰ <b>Напоминание: запись через 2 часа!</b>\n\n"
+                                f"👩‍🎨 <b>Мастер:</b> {escape_html(row['master_name'])}\n"
+                                f"📅 <b>Сегодня в {escape_html(row['time_str'])}</b>"
+                                f"{status_line}"
+                            ),
+                            reply_markup=kb,
+                            parse_mode="HTML",
+                        )
+                    except Exception as e:
+                        logger.warning("Не удалось отправить 2h-напоминание клиенту %s: %s", client_id, e)
+                    with sqlite3.connect(DB_PATH) as conn:
+                        conn.execute("UPDATE slots SET reminded_2h = 1, reminded_24h = 1 WHERE id = ?", (slot_id,))
+                        conn.commit()
+
+                # Напоминание за 24 часа (когда осталось от 2 до 24 часов)
+                elif 2 * 3600 < diff_sec <= 24 * 3600 and not row["reminded_24h"]:
+                    kb = InlineKeyboardMarkup(
+                        inline_keyboard=[
+                            [
+                                InlineKeyboardButton(text="✅ Приду", callback_data=f"confirm_{slot_id}"),
+                                InlineKeyboardButton(text="❌ Отменить", callback_data=f"client_cancel_{slot_id}"),
+                            ]
+                        ]
+                    )
+                    try:
+                        await bot.send_message(
+                            chat_id=client_id,
+                            text=(
+                                f"⏰ <b>Напоминание о записи на маникюр!</b>\n\n"
+                                f"👩‍🎨 <b>Мастер:</b> {escape_html(row['master_name'])}\n"
+                                f"📅 <b>Дата:</b> {escape_html(row['date_iso'])} в {escape_html(row['time_str'])}\n\n"
+                                f"Подтвердите, пожалуйста, ваш визит кнопкой ниже:"
+                            ),
+                            reply_markup=kb,
+                            parse_mode="HTML",
+                        )
+                    except Exception as e:
+                        logger.warning("Не удалось отправить 24h-напоминание клиенту %s: %s", client_id, e)
+                    with sqlite3.connect(DB_PATH) as conn:
+                        conn.execute("UPDATE slots SET reminded_24h = 1 WHERE id = ?", (slot_id,))
+                        conn.commit()
+        except Exception as e:
+            logger.error("Ошибка в reminder_worker: %s", e)
+
+        await asyncio.sleep(60)
+
+
+# =====================================================================
+# КОМАНДЫ И CALLBACK-КНОПКИ TELEGRAM БОТА
 # =====================================================================
 @dp.message(CommandStart())
 async def cmd_start(message: types.Message):
     parts = (message.text or "").split(maxsplit=1)
     start_arg = parts[1].strip() if len(parts) > 1 else ""
 
-    # Авто-подключение Telegram мастера по ссылке-приглашению
     if start_arg.startswith("master_"):
         invite_token = start_arg[len("master_"):].strip()
         master = link_master_telegram(
@@ -655,7 +916,7 @@ async def cmd_start(message: types.Message):
         if master:
             await message.answer(
                 f"✅ <b>Готово! Вы подключены как мастер «{escape_html(master['name'])}».</b>\n\n"
-                "Теперь уведомления о всех новых записях и отменах ваших клиентов будут приходить прямо в этот чат.",
+                "Теперь уведомления о новых записях, подтверждениях и отменах ваших клиентов будут приходить прямо в этот чат.",
                 parse_mode="HTML",
             )
             if message.from_user.id != OWNER_TG_ID:
@@ -665,8 +926,7 @@ async def cmd_start(message: types.Message):
                         chat_id=OWNER_TG_ID,
                         text=(
                             f"🔗 <b>Мастер «{escape_html(master['name'])}» подключил Telegram!</b>\n"
-                            f"Аккаунт: {escape_html(message.from_user.full_name)}{uname}\n"
-                            "Теперь уведомления по его клиентам будут приходить ему автоматически."
+                            f"Аккаунт: {escape_html(message.from_user.full_name)}{uname}"
                         ),
                         parse_mode="HTML",
                     )
@@ -694,8 +954,7 @@ async def cmd_start(message: types.Message):
     if is_owner:
         await message.answer(
             "👑 <b>Панель владельца</b>\n\n"
-            "Откройте приложение кнопкой ниже, чтобы добавлять мастеров, выставлять свободные окошки и просматривать записи.\n"
-            "Уведомления о новых записях будут приходить вам и подключённому мастеру.",
+            "Откройте приложение кнопкой ниже, чтобы добавлять мастеров, выставлять свободные окошки и просматривать записи.",
             reply_markup=kb,
             parse_mode="HTML",
         )
@@ -708,12 +967,114 @@ async def cmd_start(message: types.Message):
         )
 
 
+@dp.callback_query(F.data.startswith("confirm_"))
+async def cb_client_confirm(callback: types.CallbackQuery):
+    slot_id_str = callback.data.replace("confirm_", "", 1)
+    if not slot_id_str.isdigit():
+        await callback.answer("Некорректная запись", show_alert=True)
+        return
+
+    res = confirm_booking_by_client(int(slot_id_str), callback.from_user.id)
+    if not res.get("ok"):
+        await callback.answer(res.get("error", "Запись не найдена"), show_alert=True)
+        return
+
+    info = res["info"]
+    await callback.answer("Спасибо! Запись подтверждена ✅")
+    try:
+        await callback.message.edit_reply_markup(reply_markup=None)
+        await callback.message.answer(
+            f"✅ <b>Вы подтвердили визит!</b> Ждём вас {escape_html(info['date_iso'])} в {escape_html(info['time_str'])} у мастера {escape_html(info['master_name'])}.",
+            parse_mode="HTML",
+        )
+    except Exception:
+        pass
+
+    if not res.get("already"):
+        confirm_msg = (
+            f"✅ <b>Клиент подтвердил запись!</b>\n\n"
+            f"👩‍🎨 <b>Мастер:</b> {escape_html(info['master_name'])}\n"
+            f"📅 <b>Дата:</b> {escape_html(info['date_iso'])} в {escape_html(info['time_str'])}\n"
+            f"👤 <b>Клиент:</b> {escape_html(info['client_name'])} ({escape_html(info['client_phone'])})"
+        )
+        try:
+            await bot.send_message(chat_id=OWNER_TG_ID, text=confirm_msg, parse_mode="HTML")
+        except Exception:
+            pass
+        if info.get("master_tg_id") and int(info["master_tg_id"]) != OWNER_TG_ID:
+            try:
+                await bot.send_message(chat_id=int(info["master_tg_id"]), text=confirm_msg, parse_mode="HTML")
+            except Exception:
+                pass
+
+
+@dp.callback_query(F.data.startswith("client_cancel_"))
+async def cb_client_cancel(callback: types.CallbackQuery):
+    slot_id_str = callback.data.replace("client_cancel_", "", 1)
+    if not slot_id_str.isdigit():
+        await callback.answer("Некорректная запись", show_alert=True)
+        return
+
+    res = cancel_booking(int(slot_id_str), callback.from_user.id, is_owner=False)
+    if not res.get("ok"):
+        await callback.answer(res.get("error", "Не удалось отменить"), show_alert=True)
+        return
+
+    info = res["info"]
+    await callback.answer("Запись отменена")
+    try:
+        await callback.message.edit_reply_markup(reply_markup=None)
+        await callback.message.answer(
+            f"❌ <b>Ваша запись на {escape_html(info['date_iso'])} в {escape_html(info['time_str'])} отменена.</b>",
+            parse_mode="HTML",
+        )
+    except Exception:
+        pass
+
+    await notify_cancellation(info, cancelled_by_label="клиентом из напоминания", notify_client=False)
+
+
+@dp.callback_query(F.data.startswith("staff_cancel_"))
+async def cb_staff_cancel(callback: types.CallbackQuery):
+    slot_id_str = callback.data.replace("staff_cancel_", "", 1)
+    if not slot_id_str.isdigit():
+        await callback.answer("Некорректная запись", show_alert=True)
+        return
+
+    is_owner = callback.from_user.id == OWNER_TG_ID
+    res = cancel_booking(
+        int(slot_id_str),
+        callback.from_user.id,
+        is_owner=is_owner,
+        allow_assigned_master=True,
+    )
+    if not res.get("ok"):
+        await callback.answer(res.get("error", "Запись уже отменена"), show_alert=True)
+        return
+
+    info = res["info"]
+    await callback.answer("Запись отменена, окошко снова свободно")
+    try:
+        await callback.message.edit_reply_markup(reply_markup=None)
+    except Exception:
+        pass
+
+    who = "владельцем" if is_owner else f"мастером {info['master_name']}"
+    await notify_cancellation(info, cancelled_by_label=who, notify_client=True)
+
+
 # =====================================================================
 # HTTP API ДЛЯ TELEGRAM MINI APP (aiohttp)
 # =====================================================================
 async def handle_index(request: web.Request):
     index_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "index.html")
-    return web.FileResponse(index_file)
+    return web.FileResponse(
+        index_file,
+        headers={
+            "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+            "Pragma": "no-cache",
+        },
+    )
 
 
 async def api_get_state(request: web.Request):
@@ -731,7 +1092,7 @@ async def api_get_state(request: web.Request):
         "is_owner": is_owner,
         "is_banned": is_user_banned(user_id),
         "max_bookings": MAX_ACTIVE_BOOKINGS_PER_USER,
-        "masters": get_all_masters(is_owner=is_owner),
+        "masters": get_all_masters(is_owner=is_owner, current_user_id=user_id),
         "slots": slots,
     }
     if is_owner:
@@ -754,7 +1115,7 @@ async def api_owner_add_master(request: web.Request):
     return web.json_response(
         {
             **res,
-            "masters": get_all_masters(is_owner=True),
+            "masters": get_all_masters(is_owner=True, current_user_id=OWNER_TG_ID),
             "slots": serialize_slots_for_user(get_all_slots(), OWNER_TG_ID, True),
         }
     )
@@ -774,7 +1135,7 @@ async def api_owner_delete_master(request: web.Request):
     return web.json_response(
         {
             **res,
-            "masters": get_all_masters(is_owner=True),
+            "masters": get_all_masters(is_owner=True, current_user_id=OWNER_TG_ID),
             "slots": serialize_slots_for_user(get_all_slots(), OWNER_TG_ID, True),
         }
     )
@@ -830,6 +1191,21 @@ async def api_owner_clear_slots(request: web.Request):
     return web.json_response({"ok": True, "slots": slots})
 
 
+async def api_owner_copy_week(request: web.Request):
+    user = get_request_user(request)
+    if not user or int(user["id"]) != OWNER_TG_ID:
+        return web.json_response({"ok": False, "error": "Доступ только для владельца"}, status=403)
+
+    data = await request.json()
+    master_id = data.get("master_id")
+    if not str(master_id).isdigit():
+        return web.json_response({"ok": False, "error": "Не указан мастер"}, status=400)
+
+    res = copy_week_schedule(int(master_id))
+    slots = serialize_slots_for_user(get_all_slots(), OWNER_TG_ID, True)
+    return web.json_response({**res, "slots": slots})
+
+
 async def api_owner_ban_user(request: web.Request):
     user = get_request_user(request)
     if not user or int(user["id"]) != OWNER_TG_ID:
@@ -883,11 +1259,14 @@ async def api_book_slot(request: web.Request):
     name = str(data.get("name", "")).strip()[:60]
     phone = str(data.get("phone", "")).strip()[:40]
     wishes = str(data.get("wishes", "")).strip()[:400]
+    design_photo_raw = data.get("design_photo")
 
     if not str(master_id).isdigit() or not (date_iso and time_str and name and phone):
         return web.json_response({"ok": False, "error": "Заполните обязательные поля"}, status=400)
     if len(name) < 2 or len(phone) < 3:
         return web.json_response({"ok": False, "error": "Укажите корректное имя и контакт"}, status=400)
+
+    photo_bytes = decode_design_photo(design_photo_raw) if design_photo_raw else None
 
     res = book_slot(int(master_id), date_iso, time_str, name, phone, wishes, user_id, tg_username)
     if not res.get("ok"):
@@ -896,6 +1275,7 @@ async def api_book_slot(request: web.Request):
 
     record_user_action(user_id)
     master = res["master"]
+    slot_id = res["slot_id"]
     wishes_block = escape_html(wishes) if wishes else "Без дополнительных пожеланий"
     tg_link = f" (@{escape_html(tg_username)})" if tg_username else ""
 
@@ -909,20 +1289,35 @@ async def api_book_slot(request: web.Request):
         f"💬 <b>Пожелания клиента:</b>\n"
         f"<blockquote>{wishes_block}</blockquote>"
     )
+    staff_kb = build_staff_booking_kb(slot_id, user_id, tg_username)
 
-    # 1. Уведомление владельцу
-    try:
-        await bot.send_message(chat_id=OWNER_TG_ID, text=booking_msg, parse_mode="HTML")
-    except Exception as e:
-        logger.error("Ошибка отправки уведомления владельцу: %s", e)
+    async def send_staff_notice(target_chat_id: int):
+        try:
+            if photo_bytes:
+                await bot.send_photo(
+                    chat_id=target_chat_id,
+                    photo=BufferedInputFile(photo_bytes, filename="design.jpg"),
+                    caption=booking_msg[:1024],
+                    parse_mode="HTML",
+                    reply_markup=staff_kb,
+                )
+            else:
+                await bot.send_message(
+                    chat_id=target_chat_id,
+                    text=booking_msg,
+                    parse_mode="HTML",
+                    reply_markup=staff_kb,
+                )
+        except Exception as e:
+            logger.error("Ошибка отправки уведомления в чат %s: %s", target_chat_id, e)
 
-    # 2. Уведомление подключённому мастеру (если это не сам владелец)
+    # 1. Владельцу
+    await send_staff_notice(OWNER_TG_ID)
+
+    # 2. Мастеру (если подключён и это не владелец)
     master_tg_id = master.get("tg_id")
     if master_tg_id and int(master_tg_id) != OWNER_TG_ID:
-        try:
-            await bot.send_message(chat_id=int(master_tg_id), text=booking_msg, parse_mode="HTML")
-        except Exception as e:
-            logger.error("Ошибка отправки уведомления мастеру %s: %s", master_tg_id, e)
+        await send_staff_notice(int(master_tg_id))
 
     # 3. Подтверждение клиенту
     if not is_owner:
@@ -934,7 +1329,8 @@ async def api_book_slot(request: web.Request):
                     f"👩‍🎨 <b>Мастер:</b> {escape_html(master['name'])}\n"
                     f"📅 <b>Дата:</b> {escape_html(human_date)}\n"
                     f"🕒 <b>Время:</b> {escape_html(time_str)}\n"
-                    f"💬 <b>Ваши пожелания:</b> {wishes_block}"
+                    f"💬 <b>Ваши пожелания:</b> {wishes_block}\n\n"
+                    f"<i>Мы напомним вам о визите за сутки и за 2 часа.</i>"
                 ),
                 parse_mode="HTML",
             )
@@ -971,41 +1367,7 @@ async def api_cancel_booking(request: web.Request):
         record_user_action(user_id)
         info = res["info"]
         who = "владельцем" if is_owner else "клиентом"
-        cancel_msg = (
-            f"⚠️ <b>Запись отменена ({who})</b>\n\n"
-            f"👩‍🎨 <b>Мастер:</b> {escape_html(info['master_name'])}\n"
-            f"📅 <b>Дата:</b> {escape_html(info['date_iso'])} в {escape_html(info['time_str'])}\n"
-            f"👤 <b>Клиент:</b> {escape_html(info['client_name'])} ({escape_html(info['client_phone'])})\n"
-            f"<i>Окошко снова открыто для записи.</i>"
-        )
-        # 1. Владельцу
-        try:
-            await bot.send_message(chat_id=OWNER_TG_ID, text=cancel_msg, parse_mode="HTML")
-        except Exception as e:
-            logger.error("Ошибка отправки уведомления об отмене владельцу: %s", e)
-
-        # 2. Мастеру
-        master_tg_id = info.get("master_tg_id")
-        if master_tg_id and int(master_tg_id) != OWNER_TG_ID:
-            try:
-                await bot.send_message(chat_id=int(master_tg_id), text=cancel_msg, parse_mode="HTML")
-            except Exception as e:
-                logger.error("Ошибка отправки уведомления об отмене мастеру: %s", e)
-
-        # 3. Клиенту (если отменил владелец)
-        if is_owner and info.get("client_tg_id") and info["client_tg_id"] != OWNER_TG_ID:
-            try:
-                await bot.send_message(
-                    chat_id=info["client_tg_id"],
-                    text=(
-                        f"⚠️ <b>Ваша запись к мастеру {escape_html(info['master_name'])} "
-                        f"на {escape_html(info['date_iso'])} в {escape_html(info['time_str'])} отменена.</b>\n"
-                        f"Вы можете выбрать другое свободное время в приложении."
-                    ),
-                    parse_mode="HTML",
-                )
-            except Exception as e:
-                logger.warning("Не удалось уведомить клиента об отмене: %s", e)
+        await notify_cancellation(info, cancelled_by_label=who, notify_client=is_owner)
 
     slots = serialize_slots_for_user(get_all_slots(), user_id, is_owner)
     return web.json_response({**res, "slots": slots})
@@ -1019,7 +1381,8 @@ async def main():
     BOT_USERNAME = me.username or ""
     logger.info("Бот авторизован как @%s", BOT_USERNAME)
 
-    app = web.Application(middlewares=[cors_middleware])
+    # Увеличенный client_max_size (6 МБ) для приёма сжатых фото дизайна
+    app = web.Application(middlewares=[cors_middleware], client_max_size=6 * 1024 * 1024)
     app.router.add_get("/", handle_index)
     app.router.add_get("/health", lambda req: web.Response(text="ok"))
     app.router.add_get("/api/state", api_get_state)
@@ -1028,6 +1391,7 @@ async def main():
     app.router.add_post("/api/owner/toggle", api_owner_toggle_slot)
     app.router.add_post("/api/owner/bulk", api_owner_bulk_slots)
     app.router.add_post("/api/owner/clear", api_owner_clear_slots)
+    app.router.add_post("/api/owner/copy_week", api_owner_copy_week)
     app.router.add_post("/api/owner/ban", api_owner_ban_user)
     app.router.add_post("/api/owner/unban", api_owner_unban_user)
     app.router.add_post("/api/book", api_book_slot)
@@ -1037,13 +1401,13 @@ async def main():
     await runner.setup()
     site = web.TCPSite(runner, "0.0.0.0", PORT)
     await site.start()
-    logger.info(
-        "Сервер Mini App v3 (мастера + авто-ссылки + защита, лимит=%s) запущен на порту %s",
-        MAX_ACTIVE_BOOKINGS_PER_USER,
-        PORT,
-    )
+    logger.info("Сервер Mini App v4 (автонапоминания + фото + копирование недели + запрет записи к себе) запущен на порту %s", PORT)
 
-    await dp.start_polling(bot)
+    reminder_task = asyncio.create_task(reminder_worker())
+    try:
+        await dp.start_polling(bot)
+    finally:
+        reminder_task.cancel()
 
 
 if __name__ == "__main__":

@@ -153,6 +153,23 @@
             </div>
           </div>
 
+          <!-- Фото желаемого дизайна (опционально) -->
+          <div>
+            <label class="block text-xs font-medium text-stone-600 mb-1.5">Фото желаемого дизайна (необязательно)</label>
+            <div class="flex items-center gap-2">
+              <label for="designPhotoInput" class="flex-1 cursor-pointer px-3.5 py-2.5 rounded-xl border border-dashed border-stone-300 bg-stone-50/70 hover:border-rose-400 hover:bg-rose-50/30 text-xs text-stone-600 font-medium text-center transition">
+                📷 Прикрепить фото референса
+              </label>
+              <input id="designPhotoInput" type="file" accept="image/*" class="hidden" />
+              <button id="clearPhotoBtn" type="button" class="hidden px-3 py-2.5 rounded-xl bg-stone-100 hover:bg-red-50 hover:text-red-600 text-xs font-medium text-stone-500 transition">
+                Убрать
+              </button>
+            </div>
+            <div id="photoPreviewWrap" class="hidden mt-2 relative">
+              <img id="photoPreviewImg" alt="Превью дизайна" class="w-full max-h-48 object-cover rounded-xl border border-stone-200" />
+            </div>
+          </div>
+
           <button id="submitBookingBtn" type="submit"
             class="w-full py-3.5 rounded-xl bg-stone-900 hover:bg-stone-800 active:scale-[0.99] text-white text-sm font-semibold shadow-md transition disabled:opacity-50">
             Записаться на маникюр
@@ -235,6 +252,10 @@
               🗑 Убрать свободные
             </button>
           </div>
+          <button id="copyWeekBtn" type="button"
+            class="w-full py-2.5 px-3 rounded-xl bg-amber-50 text-amber-800 border border-amber-200/80 text-xs font-semibold hover:bg-amber-100 transition">
+            📅 Скопировать график на следующую неделю (+7 дней)
+          </button>
         </div>
       </section>
 
@@ -337,7 +358,8 @@
         rawSlots: [],
         allBookings: [],
         myBookings: [],
-        bannedUsers: []
+        bannedUsers: [],
+        designPhotoBase64: null
       };
 
       // DOM элементы
@@ -387,6 +409,11 @@
       const addCustomTimeBtn = document.getElementById('addCustomTimeBtn');
       const fillStandardDayBtn = document.getElementById('fillStandardDayBtn');
       const clearFreeSlotsBtn = document.getElementById('clearFreeSlotsBtn');
+      const copyWeekBtn = document.getElementById('copyWeekBtn');
+      const designPhotoInput = document.getElementById('designPhotoInput');
+      const clearPhotoBtn = document.getElementById('clearPhotoBtn');
+      const photoPreviewWrap = document.getElementById('photoPreviewWrap');
+      const photoPreviewImg = document.getElementById('photoPreviewImg');
       const ownerBookingsList = document.getElementById('ownerBookingsList');
       const totalBookingsBadge = document.getElementById('totalBookingsBadge');
 
@@ -469,6 +496,7 @@
                 clientPhone: row.client_phone || '',
                 clientTgId: row.client_tg_id || null,
                 wishes: row.client_wishes || '',
+                confirmed: Boolean(row.confirmed),
                 createdAt: row.created_at || ''
               };
               if (state.isOwner) allBookings.push(rec);
@@ -563,7 +591,10 @@
               : 'bg-white text-stone-800 border-stone-200/80 hover:border-rose-300'
           }`;
           btn.innerHTML = `
-            <div class="font-bold text-sm truncate">${escapeHtml(m.name)}</div>
+            <div class="font-bold text-sm truncate flex items-center gap-1.5">
+              <span>${escapeHtml(m.name)}</span>
+              ${m.is_self ? `<span class="text-[9px] px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">Это вы</span>` : ''}
+            </div>
             <div class="text-[11px] truncate mt-0.5 ${isSelected ? 'text-stone-300' : 'text-stone-400'}">${escapeHtml(m.bio || 'Мастер маникюра')}</div>
             <div class="text-[10px] font-medium mt-1.5 ${
               freeCnt > 0
@@ -698,8 +729,13 @@
       function renderClientMyBookings() {
         clientBookingsCount.textContent = state.myBookings.length;
 
+        const selectedMaster = getSelectedMaster();
         if (state.isBanned) {
           clientLimitBanner.textContent = 'Запись для вашего аккаунта ограничена мастером.';
+          clientLimitBanner.classList.remove('hidden');
+          submitBookingBtn.disabled = true;
+        } else if (selectedMaster && selectedMaster.is_self) {
+          clientLimitBanner.textContent = 'Вы не можете записаться к самому себе. Выберите другого мастера выше.';
           clientLimitBanner.classList.remove('hidden');
           submitBookingBtn.disabled = true;
         } else if (!state.isOwner && state.myBookings.length >= state.maxBookings) {
@@ -866,6 +902,7 @@
                 <div>
                   <span class="font-bold text-stone-900 text-sm">🗓 ${escapeHtml(b.humanDate)} в ${escapeHtml(b.time)}</span>
                   <span class="ml-1.5 inline-block px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-semibold">${escapeHtml(b.masterName)}</span>
+                  ${b.confirmed ? `<span class="ml-1 inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-semibold">✅ Подтверждено</span>` : ''}
                 </div>
                 <div class="flex items-center gap-3 flex-shrink-0">
                   ${b.clientTgId ? `<button type="button" data-action="ban" class="text-stone-400 hover:text-red-600 font-medium text-[11px]">🚫 В ЧС</button>` : ''}
@@ -1042,6 +1079,72 @@
         }
       });
 
+      copyWeekBtn.addEventListener('click', async () => {
+        if (!state.selectedMasterId) return;
+        try {
+          const { data } = await apiRequest('/api/owner/copy_week', 'POST', {
+            master_id: state.selectedMasterId
+          });
+          if (!data.ok) {
+            showToast(data.error || 'Не удалось скопировать график');
+            return;
+          }
+          showToast(data.added_count > 0
+            ? `Скопировано окошек на следующую неделю: ${data.added_count}`
+            : 'Все окошки на следующую неделю уже открыты');
+        } catch (e) {
+          showToast('Ошибка соединения с сервером');
+        }
+      });
+
+      function resetDesignPhoto() {
+        state.designPhotoBase64 = null;
+        designPhotoInput.value = '';
+        photoPreviewImg.src = '';
+        photoPreviewWrap.classList.add('hidden');
+        clearPhotoBtn.classList.add('hidden');
+      }
+
+      clearPhotoBtn.addEventListener('click', resetDesignPhoto);
+
+      designPhotoInput.addEventListener('change', () => {
+        const file = designPhotoInput.files && designPhotoInput.files[0];
+        if (!file) {
+          resetDesignPhoto();
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 1280;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w >= h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            const compressed = canvas.toDataURL('image/jpeg', 0.82);
+            state.designPhotoBase64 = compressed;
+            photoPreviewImg.src = compressed;
+            photoPreviewWrap.classList.remove('hidden');
+            clearPhotoBtn.classList.remove('hidden');
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
       bookingForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const master = getSelectedMaster();
@@ -1074,7 +1177,8 @@
             time_str: bookedTime,
             name,
             phone,
-            wishes
+            wishes,
+            design_photo: state.designPhotoBase64
           });
 
           if (!data.ok) {
@@ -1091,6 +1195,7 @@
           successModal.classList.remove('hidden');
           state.selectedTime = null;
           clientWishesInput.value = '';
+          resetDesignPhoto();
           renderAll();
         } catch (err) {
           showToast('Ошибка сети. Попробуйте ещё раз.');
