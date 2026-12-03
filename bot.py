@@ -25,8 +25,8 @@ from aiogram.types import (
 # =====================================================================
 # НАЛАШТУВАННЯ БОТА ТА ЗАХИСТУ
 # =====================================================================
-BOT_TOKEN = os.getenv("BOT_TOKEN")
-OWNER_TG_ID = int(os.getenv("OWNER_TG_ID"))
+BOT_TOKEN = os.getenv("BOT_TOKEN", "9103161765:AAF83qWFbjwgIKXJ1peKLd0LmW6M0ICSpVk")
+OWNER_TG_ID = int(os.getenv("OWNER_TG_ID", "593025957"))
 
 # HTTPS-посилання на Mini App: на Railway та Fly.io підставляється автоматично
 _railway_domain = os.getenv("RAILWAY_PUBLIC_DOMAIN", "").strip()
