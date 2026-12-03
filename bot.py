@@ -25,8 +25,8 @@ from aiogram.types import (
 # =====================================================================
 # НАЛАШТУВАННЯ БОТА ТА ЗАХИСТУ
 # =====================================================================
-BOT_TOKEN = os.getenv("BOT_TOKEN", "9103161765:AAF83qWFbjwgIKXJ1peKLd0LmW6M0ICSpVk")
-OWNER_TG_ID = int(os.getenv("OWNER_TG_ID", "593025957"))
+BOT_TOKEN = os.getenv("BOT_TOKEN", "")
+OWNER_TG_ID = int(os.getenv("OWNER_TG_ID", "0"))
 
 # HTTPS-посилання на Mini App: на Railway та Fly.io підставляється автоматично
 _railway_domain = os.getenv("RAILWAY_PUBLIC_DOMAIN", "").strip()
@@ -36,7 +36,7 @@ if _railway_domain:
 elif _fly_app:
     _default_webapp_url = f"https://{_fly_app}.fly.dev"
 else:
-    _default_webapp_url = "https://lyqaf-46-160-88-142.free.pinggy.net"
+    _default_webapp_url = ""
 WEBAPP_PUBLIC_URL = os.getenv("WEBAPP_PUBLIC_URL", _default_webapp_url)
 API_PUBLIC_URL = os.getenv("API_PUBLIC_URL", "").strip().rstrip("/")
 
